@@ -72,6 +72,9 @@ group :development, :test do
   # ERB linting
   gem "erb_lint", require: false
 
+  # Micro-benchmarks (make bench, ADR 0039)
+  gem "benchmark-ips", require: false
+
   # N+1 queries: logged in development, raised in test
   gem "bullet"
 

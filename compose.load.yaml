@@ -1,0 +1,44 @@
+# Overlay for ENV=load (make load, ADR 0039). The prod image (production mode, no bind mounts)
+# with its own PostgreSQL and Redis from compose.yaml, the Sidekiq worker as in production, and
+# k6 on the same network. Puma workers and threads: WEB_CONCURRENCY and RAILS_MAX_THREADS.
+services:
+  app:
+    build:
+      target: prod
+    image: querydock:load
+    command: sh -c "bin/rails db:prepare && exec bin/rails server -b 0.0.0.0"
+    environment:
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      RAILS_MAX_THREADS: ${RAILS_MAX_THREADS:-5}
+    volumes: !reset []
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  worker:
+    build:
+      target: prod
+    image: querydock:load
+    environment:
+      RAILS_MAX_THREADS: ${RAILS_MAX_THREADS:-5}
+    volumes: !reset []
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  css:
+    profiles: [disabled]
+  stripe-mock:
+    profiles: [disabled]
+  k6:
+    # Pinned: constant-arrival-rate summaries differ between majors.
+    image: grafana/k6:0.57.0
+    profiles: [k6]
+    environment:
+      RATE: ${RATE:-200}
+      DURATION: ${DURATION:-60s}
+    volumes:
+      - ./perf/k6:/scripts:ro
+      - ./tmp/perf:/out
