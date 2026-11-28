@@ -32,6 +32,8 @@ es:
     index:
       actions: Acciones
       change_role: Cambiar
+      copied: "¡Copiado!"
+      copy: Copiar enlace
       email: Correo electrónico
       invite_hint: No se envía ningún correo. Comparte el enlace de invitación con
         la persona.
