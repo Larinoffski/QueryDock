@@ -53,7 +53,7 @@ curl -H "Authorization: Bearer sk_..." "http://localhost:3100/api/v1/search?engi
 
 The stack must be restarted (`make up`) after pulling changes that add environment variables (`API_RATE_LIMIT`, `API_RATE_WINDOW_SECONDS`, `API_ORG_RATE_LIMIT`, `API_IP_RATE_LIMIT`, `API_IP_RATE_WINDOW_SECONDS`).
 
-Search log retention: each request is stored as a `Search` row (including the raw `q`) and deleted after `SEARCH_LOG_RETENTION_DAYS` days (default 30) by `PruneSearchesJob`, scheduled daily with sidekiq-cron (ADR 0028). Request logs carry the length of `q`, never its text. Prefer the `Authorization` header to the `api_key` parameter, see [docs/api.md](docs/api.md).
+Search log retention: each request is stored as a `Search` row (including the raw `q`) and deleted after `SEARCH_LOG_RETENTION_DAYS` days (default 30) by `PruneSearchesJob`, scheduled daily with sidekiq-cron (ADR 0028). Rate limits survive a broken cache: the API and the Stripe webhook fail open, sign-in, sign-up and password reset fail closed (ADR 0027). Request logs carry the length of `q`, never its text. Prefer the `Authorization` header to the `api_key` parameter, see [docs/api.md](docs/api.md).
 
 ### Dashboard
 

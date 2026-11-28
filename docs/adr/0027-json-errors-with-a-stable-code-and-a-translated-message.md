@@ -27,3 +27,7 @@ Rate limiting uses the Rails 8 `rate_limit` with an explicit `store: Rails.cache
 ## Consequences
 
 Clients switch on `code` and may display `message`. A new error needs a code, a status and keys in both locales (`i18n-tasks health` checks them). Adding a code is compatible; changing or removing one is a breaking change.
+
+## Rate limit store failures
+
+All `rate_limit` calls use `RateLimitStore`, which logs and reports a failing cache (Redis down, nil count) instead of raising. The API (per IP, key and organization) and the Stripe webhook fail open: the request is let through, since refusing everyone would be an outage. Sign-in, sign-up and password reset fail closed (`RateLimitStore.new(fail_closed: true)`): the request is refused with the usual "too many attempts" answer, because those limits are what stops password guessing and email floods.
