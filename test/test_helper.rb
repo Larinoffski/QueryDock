@@ -18,6 +18,7 @@ database = ActiveRecord::Base.connection_db_config.database
 abort "Refusing to run tests against database #{database.inspect}: its name must end with _test." unless database.to_s.end_with?("_test")
 
 require "rails/test_help"
+require_relative "test_helpers/session_test_helper"
 require "webmock/minitest"
 
 # No external HTTP in tests. stripe-mock (Stripe API stub) and localhost (system tests) are allowed.
