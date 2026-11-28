@@ -3,23 +3,31 @@ SECRETS_DIR ?= envs/secrets
 SECRETS_FILE = $(SECRETS_DIR)/$(ENV).env
 export SECRETS_DIR
 
-# Recursive (=) so that a target-specific ENV (see test) applies. Later --env-file wins: envs/<env>.env, then envs/mock.env (local and test only), then secrets.
-COMPOSE = docker compose -f compose.yaml -f compose.$(ENV).yaml \
-	--env-file envs/$(ENV).env \
-	$(if $(filter local test,$(ENV)),--env-file envs/mock.env) \
-	$(if $(wildcard $(SECRETS_FILE)),--env-file $(SECRETS_FILE))
+# Files loaded for ENV, in load order (later wins): envs/<env>.env, envs/mock.env (local and test only), then the secrets file if present.
+ENV_FILES = envs/$(ENV).env $(if $(filter local test,$(ENV)),envs/mock.env) $(wildcard $(SECRETS_FILE))
+# Keys defined in those files. Compose gives shell variables precedence over --env-file, so these keys are
+# unset in the child environment: file values always win. Keys no file defines (CI secrets) pass through.
+ENV_FILE_KEYS = $(shell sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' $(ENV_FILES))
+
+# Recursive (=) so that a target-specific ENV (see test) applies.
+COMPOSE = env $(addprefix -u ,$(ENV_FILE_KEYS)) docker compose -f compose.yaml -f compose.$(ENV).yaml \
+	$(addprefix --env-file ,$(ENV_FILES))
 
 # One-off app container without starting the whole stack (postgres and redis come up as dependencies).
 RUN = $(COMPOSE) run --rm app
 
 .DEFAULT_GOAL := help
-.PHONY: help config build up down ps logs sh console db-prepare seed test lint lint-staged fmt annotate hooks
+.PHONY: help check-env config build up down ps logs sh console db-prepare seed test lint lint-staged fmt annotate hooks
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
+CONFIG_FLAGS ?= -q
 config: ## Validate compose files for ENV
-	$(COMPOSE) config -q
+	$(COMPOSE) config $(CONFIG_FLAGS)
+
+check-env: ## Check that env file values beat shell variables
+	sh test/scripts/env_precedence.sh
 
 build: ## Build the app image
 	$(COMPOSE) build
