@@ -1,8 +1,8 @@
 class PasswordsController < ApplicationController
   allow_unauthenticated_access
   before_action :set_user_by_token, only: %i[ edit update ]
-  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_password_path, alert: t("passwords.create.throttled") }
-  rate_limit to: 10, within: 15.minutes, only: :create, name: "email", by: -> { params[:email_address].to_s.strip.downcase.presence || request.remote_ip },
+  rate_limit to: 10, within: 3.minutes, store: RateLimitStore.new(fail_closed: true), only: :create, with: -> { redirect_to new_password_path, alert: t("passwords.create.throttled") }
+  rate_limit to: 10, within: 15.minutes, store: RateLimitStore.new(fail_closed: true), only: :create, name: "email", by: -> { params[:email_address].to_s.strip.downcase.presence || request.remote_ip },
     with: -> { redirect_to new_password_path, alert: t("passwords.create.throttled") }
 
   def new
