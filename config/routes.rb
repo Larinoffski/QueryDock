@@ -101,6 +101,12 @@ Rails.application.routes.draw do
     end
   end
 
+  # The product UI: dashboard, API keys, playground and audit log (the billing page is below).
+  resource :dashboard, only: :show
+  resources :api_keys, path: "api-keys", only: %i[ index new create destroy ]
+  resource :playground, only: %i[ show create ]
+  resources :audit_events, path: "audit-log", only: :index
+
   resource :settings, only: %i[ edit update ]
   resources :organizations, only: %i[ new create ]
   resource :organization, only: %i[ edit update ]

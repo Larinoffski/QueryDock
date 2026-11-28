@@ -1,0 +1,43 @@
+---
+en:
+  dashboards:
+    live:
+      bar: "%{date}: %{count} searches"
+      cached: Cached
+      chart_label: 'Searches per day over the last %{days} days: %{total} in total'
+      chart_peak:
+        one: 'Peak: 1 search a day'
+        other: 'Peak: %{count} searches a day'
+      chart_title: Searches, last %{days} days
+      duration: Duration
+      empty: No searches yet. Send one from the playground or with an API key.
+      engine: Engine
+      limit_reached: The limit of your plan is reached.
+      of_limit: of %{limit} this month
+      overage: "%{count} searches over the included amount are billed as usage."
+      plan: Plan
+      query: Query
+      recent_title: Latest searches
+      remaining:
+        one: 1 search left this month.
+        other: "%{count} searches left this month."
+      status: Status
+      time: Time
+      today: Searches today
+      upgrade: Upgrade
+      usage_title: Searches this month
+    search:
+      ms:
+        one: 1 ms
+        other: "%{count} ms"
+      'no': 'No'
+      statuses:
+        invalid_parameter: Invalid
+        quota_exceeded: Over quota
+        success: Success
+      'yes': 'Yes'
+    show:
+      manage_keys: API keys
+      subtitle: Usage and activity of %{organization}
+      title: Dashboard
+      try_playground: Try the playground

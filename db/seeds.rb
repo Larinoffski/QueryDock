@@ -46,4 +46,26 @@ demo_org.invitations.find_or_create_by!(email: "invited@example.com") { |invitat
   end
 end
 
+# Activity for the dashboard chart and the audit log (once): searches over the last 14 days and a
+# page and a half of audit events. The usage counter in Redis is not touched.
+if demo_org.searches.none?
+  random = Random.new(7)
+  queries = [ "coffee beans", "best running shoes", "weather madrid", "rails turbo streams", "cheap flights", "pasta recipe" ]
+  rows = Array.new(140) do
+    at = random.rand(14.days).seconds.ago
+    status = random.rand < 0.9 ? [ "success", 200 ] : [ "invalid_parameter", 400 ]
+    { organization_id: demo_org.id, engine: %w[google bing].sample(random:), q: queries.sample(random:), params: {}, status: status[0], http_status: status[1],
+      duration_ms: 5 + random.rand(60), cached: random.rand < 0.4, created_at: at }
+  end
+  Search.insert_all(rows)
+end
+
+if demo_org.audit_events.where(action: "user.settings_updated").count < 5
+  actions = %w[user.signed_in user.settings_updated membership.role_changed api_key.created api_key.revoked organization.updated]
+  AuditEvent.insert_all(Array.new(40) do |i|
+    { organization_id: demo_org.id, actor_id: [ demo.id, admin.id ][i % 2], action: actions[i % actions.size], metadata: { note: "seed ##{i}" },
+      ip: "203.0.113.#{i + 1}", user_agent: "seed", created_at: (i * 7 + 3).hours.ago }
+  end)
+end
+
 puts "Seeded. Demo login: demo@example.com / Demo-Passw0rd; platform admin: admin@example.com / Admin-Passw0rd"

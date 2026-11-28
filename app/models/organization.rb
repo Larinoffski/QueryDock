@@ -25,6 +25,7 @@
 #
 class Organization < ApplicationRecord
   include Billable
+  include Activity
 
   # Monthly search limits per plan, in one place. A hard cap refuses searches over the limit;
   # otherwise the limit is the included amount and the overage is billed through Stripe (ADR 0031).
