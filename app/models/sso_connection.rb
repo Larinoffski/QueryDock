@@ -43,6 +43,12 @@ class SsoConnection < ApplicationRecord
 
   # Never owner: ownership is granted by an owner, not by an identity provider.
   ROLES = %w[member admin].freeze
+  # Mailbox providers: nobody owns the whole domain, so it can never be an organization's SSO domain.
+  PUBLIC_DOMAINS = %w[
+    gmail.com googlemail.com outlook.com hotmail.com live.com msn.com yahoo.com ymail.com icloud.com me.com mac.com
+    aol.com proton.me protonmail.com pm.me gmx.com gmx.net mail.com zoho.com yandex.com yandex.ru qq.com 163.com
+    126.com mail.ru fastmail.com hey.com tutanota.com tuta.io
+  ].freeze
   DOMAIN_FORMAT = /\A(?=.{1,253}\z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\z/
 
   belongs_to :organization
@@ -50,7 +56,9 @@ class SsoConnection < ApplicationRecord
   normalizes :email_domain, with: ->(d) { d.strip.downcase.delete_prefix("@") }
   normalizes :idp_metadata_url, with: ->(u) { u.strip }
 
-  validates :email_domain, presence: true, uniqueness: true, format: { with: DOMAIN_FORMAT }, length: { maximum: 253 }
+  validates :email_domain, presence: true, format: { with: DOMAIN_FORMAT }, length: { maximum: 253 }, exclusion: { in: PUBLIC_DOMAINS, message: :public_domain }
+  # Exclusive once verified only: an unverified claim must not block the domain's real owner.
+  validates :email_domain, uniqueness: { conditions: -> { where.not(verified_at: nil) } }, if: :verified?
   validates :idp_metadata_url, presence: true, length: { maximum: 2048 }
   validates :organization_id, uniqueness: true
   validates :scim_token_digest, uniqueness: true, allow_nil: true
@@ -58,8 +66,11 @@ class SsoConnection < ApplicationRecord
   validate :metadata_url_is_http
   validate :enforcement_needs_a_working_connection
 
-  # A new domain has to be verified again, and enforcement ends with the verification.
-  before_save :reset_verification, if: :email_domain_changed?
+  # A new domain, or a new IdP (the metadata URL decides who may sign in), has to be verified again
+  # by platform staff; enforcement ends with the verification.
+  before_validation :reset_verification, on: :update, if: -> { verified? && (email_domain_changed? || idp_metadata_url_changed?) }
+  # Turning enforcement on signs everyone out who could only have come in with a password.
+  after_save :end_password_sessions, if: -> { saved_change_to_enforce_sso? && enforce_sso? }
 
   scope :verified, -> { where.not(verified_at: nil) }
 
@@ -91,9 +102,17 @@ class SsoConnection < ApplicationRecord
       self.enforce_sso = false
     end
 
+    # Sessions of the domain's members, owners excepted (they keep the password as break-glass access).
+    def end_password_sessions
+      owners = organization.memberships.owner.select(:user_id)
+      Session.joins(:user).where("users.email_address LIKE ?", "%@#{self.class.sanitize_sql_like(email_domain)}")
+        .where.not(user_id: owners).find_each(&:destroy)
+    end
+
     def metadata_url_is_http
+      schemes = Rails.configuration.x.sso.allow_internal_hosts ? %w[http https] : %w[https]
       uri = URI.parse(idp_metadata_url.to_s)
-      errors.add(:idp_metadata_url, :invalid) unless uri.is_a?(URI::HTTP) && uri.host.present?
+      errors.add(:idp_metadata_url, :invalid) unless schemes.include?(uri.scheme) && uri.host.present?
     rescue URI::InvalidURIError
       errors.add(:idp_metadata_url, :invalid)
     end

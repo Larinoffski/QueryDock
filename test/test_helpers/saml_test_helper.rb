@@ -43,36 +43,49 @@ module SamlTestHelper
     XML
   end
 
-  # A base64 SAMLResponse. Everything a validator checks can be overridden; `key` signs it.
+  # A base64 SAMLResponse. Everything a validator checks can be overridden. `sign` is :both (response
+  # and assertion, like the mock IdP), :assertion (like Okta by default), :response or false; `key`
+  # signs, `signature_method` and `digest_method` pick the algorithms.
   def saml_response(email:, request_id:, audience:, destination:, assertion_id: "_assertion#{SecureRandom.hex(8)}", in_response_to: request_id,
-    not_before: 1.minute.ago, not_on_or_after: 5.minutes.from_now, issuer: IDP_ENTITY_ID, key: IDP_KEY, certificate: IDP_CERTIFICATE, sign: true, attributes: { firstName: "Test" })
-    xml = <<~XML
+    not_before: 1.minute.ago, not_on_or_after: 5.minutes.from_now, issuer: IDP_ENTITY_ID, key: IDP_KEY, certificate: IDP_CERTIFICATE, sign: :both, attributes: { firstName: "Test" },
+    signature_method: XMLSecurity::Document::RSA_SHA256, digest_method: XMLSecurity::Document::SHA256)
+    sign_with = lambda do |xml|
+      document = XMLSecurity::Document.new(xml)
+      document.sign_document(key, certificate, signature_method, digest_method)
+      document.to_s
+    end
+    # The assertion declares the namespaces of the Response around it: ruby-saml signs with an
+    # InclusiveNamespaces prefix list, so the digest depends on the namespaces in scope.
+    assertion = <<~XML
+      <saml:Assertion xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="#{assertion_id}" Version="2.0" IssueInstant="#{Time.now.utc.iso8601}">
+        <saml:Issuer>#{issuer}</saml:Issuer>
+        <saml:Subject>
+          <saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress">#{email}</saml:NameID>
+          <saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">
+            <saml:SubjectConfirmationData NotOnOrAfter="#{not_on_or_after.utc.iso8601}" Recipient="#{destination}" InResponseTo="#{in_response_to}"/>
+          </saml:SubjectConfirmation>
+        </saml:Subject>
+        <saml:Conditions NotBefore="#{not_before.utc.iso8601}" NotOnOrAfter="#{not_on_or_after.utc.iso8601}">
+          <saml:AudienceRestriction><saml:Audience>#{audience}</saml:Audience></saml:AudienceRestriction>
+        </saml:Conditions>
+        <saml:AuthnStatement AuthnInstant="#{Time.now.utc.iso8601}" SessionIndex="_session">
+          <saml:AuthnContext><saml:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport</saml:AuthnContextClassRef></saml:AuthnContext>
+        </saml:AuthnStatement>
+        <saml:AttributeStatement>
+          #{attributes.map { |name, value| %(<saml:Attribute Name="#{name}"><saml:AttributeValue>#{value}</saml:AttributeValue></saml:Attribute>) }.join}
+        </saml:AttributeStatement>
+      </saml:Assertion>
+    XML
+    assertion = sign_with.call(assertion) if [ :both, :assertion ].include?(sign)
+    response = <<~XML
       <samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_response#{SecureRandom.hex(8)}" Version="2.0" IssueInstant="#{Time.now.utc.iso8601}" Destination="#{destination}" InResponseTo="#{in_response_to}">
         <saml:Issuer>#{issuer}</saml:Issuer>
         <samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/></samlp:Status>
-        <saml:Assertion ID="#{assertion_id}" Version="2.0" IssueInstant="#{Time.now.utc.iso8601}">
-          <saml:Issuer>#{issuer}</saml:Issuer>
-          <saml:Subject>
-            <saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress">#{email}</saml:NameID>
-            <saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">
-              <saml:SubjectConfirmationData NotOnOrAfter="#{not_on_or_after.utc.iso8601}" Recipient="#{destination}" InResponseTo="#{in_response_to}"/>
-            </saml:SubjectConfirmation>
-          </saml:Subject>
-          <saml:Conditions NotBefore="#{not_before.utc.iso8601}" NotOnOrAfter="#{not_on_or_after.utc.iso8601}">
-            <saml:AudienceRestriction><saml:Audience>#{audience}</saml:Audience></saml:AudienceRestriction>
-          </saml:Conditions>
-          <saml:AuthnStatement AuthnInstant="#{Time.now.utc.iso8601}" SessionIndex="_session">
-            <saml:AuthnContext><saml:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport</saml:AuthnContextClassRef></saml:AuthnContext>
-          </saml:AuthnStatement>
-          <saml:AttributeStatement>
-            #{attributes.map { |name, value| %(<saml:Attribute Name="#{name}"><saml:AttributeValue>#{value}</saml:AttributeValue></saml:Attribute>) }.join}
-          </saml:AttributeStatement>
-        </saml:Assertion>
+        #{assertion}
       </samlp:Response>
     XML
-    document = XMLSecurity::Document.new(xml)
-    document.sign_document(key, certificate, XMLSecurity::Document::RSA_SHA256, XMLSecurity::Document::SHA256) if sign
-    Base64.strict_encode64(document.to_s)
+    response = sign_with.call(response) if [ :both, :response ].include?(sign)
+    Base64.strict_encode64(response)
   end
 
   # Starts SP-initiated sign-in for an address and returns what the IdP would receive:

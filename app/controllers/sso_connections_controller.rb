@@ -1,11 +1,12 @@
-# The organization's single sign-on and SCIM settings, for owners and admins. Domain verification
-# is the one action only platform staff (users.admin) can take (ADR 0036).
+# The organization's single sign-on and SCIM settings. Admins can read them; only owners change them
+# (the IdP decides who can sign in as whom, ADR 0036). Domain verification is a platform staff action
+# (Admin::SsoConnectionsController).
 class SsoConnectionsController < ApplicationController
   before_action :require_organization
   require_role :admin
+  require_role :owner, except: :show
   before_action :set_connection, except: :show
-  before_action :require_saved_connection, only: %i[ refresh_metadata verify_domain scim_token ]
-  before_action :require_platform_admin, only: :verify_domain
+  before_action :require_saved_connection, only: %i[ refresh_metadata scim_token ]
 
   def show
     @connection = Current.organization.sso_connection || Current.organization.build_sso_connection
@@ -15,8 +16,10 @@ class SsoConnectionsController < ApplicationController
     @connection.assign_attributes(connection_params)
     new_record = @connection.new_record?
     if save_and_audit(new_record)
+      reverification = @connection.saved_change_to_verified_at? && !@connection.verified?
       refresh_after_save
-      flash[:notice] ||= t(".saved")
+      flash[:notice] = t(".saved") unless flash[:alert]
+      flash[:notice] = [ flash[:notice], t("sso_connections.reverification_needed") ].compact.join(" ") if reverification
       redirect_to sso_connection_path
     else
       render :show, status: :unprocessable_entity
@@ -26,12 +29,6 @@ class SsoConnectionsController < ApplicationController
   def refresh_metadata
     refresh_metadata_and_audit
     redirect_to sso_connection_path
-  end
-
-  def verify_domain
-    @connection.verify!
-    AuditEvent.record("sso.domain_verified", subject: @connection, metadata: { domain: @connection.email_domain })
-    redirect_to sso_connection_path, notice: t(".verified")
   end
 
   # Rotating replaces the token at once; the new one is shown on this response only, never cached.
@@ -48,10 +45,6 @@ class SsoConnectionsController < ApplicationController
 
     def require_saved_connection
       redirect_to sso_connection_path, alert: t("sso_connections.save_first") unless @connection.persisted?
-    end
-
-    def require_platform_admin
-      forbid unless Current.user.admin?
     end
 
     def connection_params
@@ -76,6 +69,7 @@ class SsoConnectionsController < ApplicationController
       AuditEvent.record("sso.metadata_refreshed", subject: @connection, metadata: { entity_id: @connection.idp_entity_id })
       flash[:notice] = t("sso_connections.metadata_refreshed")
     rescue SsoConnection::IdpMetadata::MetadataError => error
-      flash[:alert] = t("sso_connections.metadata_failed", reason: error.message)
+      flash.delete(:notice)
+      flash[:alert] = t("sso_connections.metadata_failed", reason: t("sso_connections.metadata_errors.#{error.code}", **error.interpolations))
     end
 end

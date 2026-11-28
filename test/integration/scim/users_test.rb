@@ -199,13 +199,80 @@ class Scim::UsersTest < ActionDispatch::IntegrationTest
     assert_equal "admin", @organization.memberships.find_by!(user: User.find_by!(email_address: "new@acme.test")).role
   end
 
-  test "create attaches an existing user of the domain" do
+  test "create attaches an existing user of the domain and secures the account (pre-hijack)" do
     existing = User.create!(name: "Pat", email_address: "pat@acme.test", password: "password1234")
+    attacker_session = existing.sessions.create!
     scim(:post, "/Users", new_user(userName: "pat@acme.test", externalId: nil))
 
     assert_response :created
     assert @organization.memberships.exists?(user: existing)
-    assert existing.reload.authenticate("password1234")
+    assert_not existing.reload.authenticate("password1234")
+    assert_not Session.exists?(attacker_session.id)
+    assert_equal "sso.account_secured", AuditEvent.where(subject: existing).order(:id).first.action
+    assert_not_nil @organization.memberships.find_by!(user: existing).sso_linked_at
+  end
+
+  test "a user created by SCIM has no account to secure" do
+    assert_no_difference -> { AuditEvent.where(action: "sso.account_secured").count } do
+      scim(:post, "/Users", new_user)
+    end
+  end
+
+  test "create answers with a Location header" do
+    scim(:post, "/Users", new_user)
+
+    assert_equal JSON.parse(response.body).dig("meta", "location"), response.headers["Location"]
+  end
+
+  test "startIndex and count are clamped" do
+    assert_equal 1, scim(:get, "/Users?startIndex=-5&count=-1")["startIndex"]
+    assert_equal 0, JSON.parse(response.body)["itemsPerPage"]
+    assert_operator scim(:get, "/Users?count=100000")["itemsPerPage"], :<=, Scim::V2::UsersController::MAX_COUNT
+    assert_operator scim(:get, "/Users?startIndex=99999999999999")["startIndex"], :<=, Scim::V2::UsersController::MAX_START_INDEX
+  end
+
+  test "unknown SCIM paths are SCIM 404s" do
+    body = scim(:get, "/Groups")
+
+    assert_response :not_found
+    assert_equal "404", body["status"]
+    assert_match "application/scim+json", response.media_type
+  end
+
+  test "schema and resource type documents by id" do
+    assert_equal "User", scim(:get, "/ResourceTypes/User")["id"]
+    assert_equal USER_SCHEMA, scim(:get, "/Schemas/#{USER_SCHEMA}")["id"]
+    scim(:get, "/Schemas/nope")
+
+    assert_response :not_found
+
+    scim(:get, "/ResourceTypes/Group")
+
+    assert_response :not_found
+  end
+
+  test "rate limited requests get a SCIM 429 with Retry-After" do
+    Rails.cache.clear
+    limit = Rails.configuration.x.sso.scim_rate_limit
+    Rails.configuration.x.sso.scim_rate_limit = limit
+    store = ActiveSupport::Cache::MemoryStore.new
+    with_class_method(Rails, :cache, -> { store }) do
+      (limit + 1).times { process :get, "/scim/v2/ServiceProviderConfig", headers: scim_headers }
+    end
+
+    assert_response :too_many_requests
+    assert_equal "60", response.headers["Retry-After"]
+    assert_equal "429", JSON.parse(response.body)["status"]
+  end
+
+  test "an unexpected failure is a SCIM 500, not an HTML error page" do
+    with_class_method(SsoConnection, :authenticate_scim, ->(*) { raise "boom" }) do
+      process :get, "/scim/v2/Users", headers: scim_headers
+    end
+
+    assert_response :internal_server_error
+    assert_equal "500", JSON.parse(response.body)["status"]
+    assert_match "application/scim+json", response.media_type
   end
 
   test "create can provision an inactive user" do

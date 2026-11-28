@@ -5,13 +5,14 @@ module Scim
       LIST_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:ListResponse".freeze
       DEFAULT_COUNT = 100
       MAX_COUNT = 200
+      MAX_START_INDEX = 1_000_000
       FILTER = /\A\s*(userName|externalId)\s+eq\s+"([^"]*)"\s*\z/i
 
       before_action :set_membership, only: %i[ show update replace destroy ]
 
       def index
         scope = filtered(@connection.scim_memberships).order(:id)
-        start = [ params[:startIndex].to_i, 1 ].max
+        start = params[:startIndex].to_i.clamp(1, MAX_START_INDEX)
         count = params[:count].present? ? params[:count].to_i.clamp(0, MAX_COUNT) : DEFAULT_COUNT
         page = scope.offset(start - 1).limit(count).to_a
         render_scim({ schemas: [ LIST_SCHEMA ], totalResults: scope.count, startIndex: start, itemsPerPage: page.size, Resources: page.map { |membership| resource(membership) } })
@@ -23,6 +24,7 @@ module Scim
 
       def create
         membership = @connection.provision_user!(Scim::UserAttributes.from_resource(scim_body))
+        response.headers["Location"] = scim_user_url(membership.id)
         render_scim resource(membership), status: :created
       end
 
