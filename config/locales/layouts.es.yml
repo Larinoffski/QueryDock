@@ -2,6 +2,7 @@
 es:
   layouts:
     nav:
+      billing: Facturación
       brand: QueryDock
       locale_switcher: Idioma
       main: Navegación principal

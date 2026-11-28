@@ -1,0 +1,46 @@
+---
+en:
+  billing:
+    checkouts:
+      create:
+        already_subscribed: This organization already has the pro plan. Use "Manage
+          billing" to change it.
+    portals:
+      create:
+        no_customer: There is no billing account yet. Upgrade to the pro plan first.
+    stripe_error: Billing is temporarily unavailable. Please try again in a moment.
+  billings:
+    plans:
+      free: Free
+      pro: Pro
+    show:
+      checkout_cancelled: Checkout was cancelled. Nothing was charged.
+      checkout_success: Thank you! Your subscription is being activated, this can
+        take a few seconds. Reload the page to see the new plan.
+      free_hint: The free plan includes %{limit} searches per month. Over the limit,
+        searches are refused until next month.
+      manage: Manage billing
+      no_subscription: No subscription
+      none: "-"
+      overage: "%{count} searches over the included amount are billed as usage."
+      owners_only: Only owners and admins can change the plan.
+      past_due: The last payment failed. Pro limits stay until %{date}; update the
+        payment method before then.
+      period_end: Current period ends
+      plan: Plan
+      pro_hint: The pro plan includes %{included} searches per month. Searches beyond
+        that are billed as usage.
+      status: Subscription status
+      title: Billing for %{organization}
+      upgrade: Upgrade to Pro
+      usage: Searches this month
+      usage_of: "%{used} of %{included} included"
+    statuses:
+      active: Active
+      canceled: Canceled
+      incomplete: Incomplete
+      incomplete_expired: Expired
+      past_due: Past due
+      paused: Paused
+      trialing: Trial
+      unpaid: Unpaid
