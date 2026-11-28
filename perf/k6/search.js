@@ -43,8 +43,9 @@ export const options = {
   },
 };
 
-function get(engine, q, kind) {
-  const key = keys[(__VU + __ITER) % keys.length];
+// __VU and __ITER exist only inside the default function; setup() has neither, so it uses key 0.
+function get(engine, q, kind, slot = 0) {
+  const key = keys[slot % keys.length];
   return http.get(`${BASE_URL}/api/v1/search?engine=${engine}&q=${encodeURIComponent(q)}`, {
     headers: { Authorization: `Bearer ${key}` },
     tags: { kind },
@@ -63,9 +64,9 @@ export default function () {
   let res;
   if (Math.random() < HIT_SHARE) {
     const query = hot[Math.floor(Math.random() * hot.length)];
-    res = get(query.engine, query.q, 'hit');
+    res = get(query.engine, query.q, 'hit', __VU + __ITER);
   } else {
-    res = get(ENGINES[Math.floor(Math.random() * 2)], `cold ${__VU} ${__ITER} ${Date.now()} ${Math.random()}`, 'miss');
+    res = get(ENGINES[Math.floor(Math.random() * 2)], `cold ${__VU} ${__ITER} ${Date.now()} ${Math.random()}`, 'miss', __VU + __ITER);
   }
   const ok = check(res, { 'status 200': (r) => r.status === 200 });
   if (ok) cacheHit.add(res.json('search_metadata.cached') === true);
@@ -73,14 +74,18 @@ export default function () {
 
 const ms = (value) => (value === undefined ? 'n/a' : `${value.toFixed(1)} ms`);
 
+// Metrics are missing when the run aborted before any request (e.g. setup failed); report n/a then.
+const values = (data, name) => (data.metrics[name] ? data.metrics[name].values : {});
+
 export function handleSummary(data) {
-  const duration = data.metrics.http_req_duration.values;
-  const failed = data.metrics.http_req_failed.values;
+  const duration = values(data, 'http_req_duration');
+  const failed = values(data, 'http_req_failed');
+  const reqs = values(data, 'http_reqs');
   const lines = [
     `k6 constant-arrival-rate ${RATE}/s for ${DURATION} against ${BASE_URL}`,
-    `requests: ${data.metrics.http_reqs.values.count} (${data.metrics.http_reqs.values.rate.toFixed(1)} RPS achieved)`,
+    `requests: ${reqs.count || 0} (${(reqs.rate || 0).toFixed(1)} RPS achieved)`,
     `latency: p50 ${ms(duration.med)}, p95 ${ms(duration['p(95)'])}, p99 ${ms(duration['p(99)'])}, max ${ms(duration.max)}`,
-    `errors: ${(failed.rate * 100).toFixed(2)}% of requests`,
+    `errors: ${failed.rate === undefined ? 'n/a' : `${(failed.rate * 100).toFixed(2)}%`} of requests`,
     `cache hits: ${data.metrics.cache_hit ? (data.metrics.cache_hit.values.rate * 100).toFixed(1) : 'n/a'}% of served responses`,
     `dropped iterations: ${data.metrics.dropped_iterations ? data.metrics.dropped_iterations.values.count : 0}`,
   ];
