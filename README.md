@@ -51,7 +51,9 @@ make seed          # prints: API key for Demo Org (demo-org): sk_...
 curl -H "Authorization: Bearer sk_..." "http://localhost:3100/api/v1/search?engine=google&q=coffee+beans&country=us&language=en"
 ```
 
-The stack must be restarted (`make up`) after pulling changes that add environment variables (`API_RATE_LIMIT`, `API_RATE_WINDOW_SECONDS`).
+The stack must be restarted (`make up`) after pulling changes that add environment variables (`API_RATE_LIMIT`, `API_RATE_WINDOW_SECONDS`, `API_ORG_RATE_LIMIT`, `API_IP_RATE_LIMIT`, `API_IP_RATE_WINDOW_SECONDS`).
+
+Search log retention: each request is stored as a `Search` row (including the raw `q`) and deleted after `SEARCH_LOG_RETENTION_DAYS` days (default 30) by `PruneSearchesJob`, scheduled daily with sidekiq-cron (ADR 0028). Request logs carry the length of `q`, never its text. Prefer the `Authorization` header to the `api_key` parameter, see [docs/api.md](docs/api.md).
 
 ### Internationalization
 
