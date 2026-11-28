@@ -1,5 +1,31 @@
 require "test_helper"
 
+# == Schema Information
+#
+# Table name: searches
+#
+#  id              :bigint           not null, primary key
+#  cached          :boolean          default(FALSE), not null
+#  duration_ms     :integer          not null
+#  engine          :string
+#  http_status     :integer          not null
+#  params          :jsonb            not null
+#  q               :string
+#  status          :string           not null
+#  created_at      :datetime         not null
+#  api_key_id      :bigint
+#  organization_id :bigint           not null
+#
+# Indexes
+#
+#  index_searches_on_api_key_id                      (api_key_id)
+#  index_searches_on_organization_id_and_created_at  (organization_id,created_at)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (api_key_id => api_keys.id) ON DELETE => nullify
+#  fk_rails_...  (organization_id => organizations.id) ON DELETE => cascade
+#
 class SearchTest < ActiveSupport::TestCase
   def log(**overrides)
     Search.log(organizations(:acme), **{ api_key: api_keys(:acme), engine: "google", q: "coffee", params: { "page" => "2" },

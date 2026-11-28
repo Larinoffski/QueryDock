@@ -1,4 +1,4 @@
-# Base of the SCIM 2.0 API (ADR 0036): no sessions, cookies or CSRF. Authenticates the organization's
+# Base of the SCIM 2.0 API (ADR 0037): no sessions, cookies or CSRF. Authenticates the organization's
 # SCIM bearer token and renders every failure as a SCIM error (RFC 7644 section 3.12). Every query
 # goes through the token's connection, so a token never reaches another organization.
 module Scim

@@ -7,7 +7,7 @@ services:
     profiles: [disabled]
   worker:
     profiles: [disabled]
-  # Mock SAML identity provider, for the optional manual and system checks (ADR 0037). The unit and
+  # Mock SAML identity provider, for the optional manual and system checks (ADR 0038). The unit and
   # integration tests sign their own responses and never call it.
   mock-saml:
     image: boxyhq/mock-saml:1.5.0

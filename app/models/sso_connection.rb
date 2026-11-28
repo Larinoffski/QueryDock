@@ -1,5 +1,5 @@
 # Enterprise single sign-on of one organization (ADR 0035): the email domain its members use, the
-# identity provider (IdP) behind it, the sign-in policy and the SCIM token (ADR 0036).
+# identity provider (IdP) behind it, the sign-in policy and the SCIM token (ADR 0037).
 #
 # A connection signs people in only after a platform admin verified its domain (ADR 0036): without
 # that, anyone could claim a domain and mint sessions for its addresses.
@@ -8,21 +8,21 @@
 # Table name: sso_connections
 #
 #  id                      :bigint           not null, primary key
-#  new_member_role            :string           default("member"), not null
 #  email_domain            :string           not null
 #  enforce_sso             :boolean          default(FALSE), not null
 #  idp_certificates        :text             default([]), not null, is an Array
-#  idp_entity_id           :string
 #  idp_metadata_fetched_at :datetime
 #  idp_metadata_url        :string           not null
 #  idp_sso_url             :string
 #  jit_enabled             :boolean          default(FALSE), not null
+#  new_member_role         :string           default("member"), not null
 #  scim_token_digest       :string
 #  scim_token_generated_at :datetime
 #  scim_token_prefix       :string
 #  verified_at             :datetime
 #  created_at              :datetime         not null
 #  updated_at              :datetime         not null
+#  idp_entity_id           :string
 #  organization_id         :bigint           not null
 #
 # Indexes

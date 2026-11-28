@@ -15,6 +15,14 @@
 #                rails_health_check GET    /up(.:format)                                                                                     rails/health#show
 #                           pg_hero        /pghero                                                                                           PgHero::Engine
 #                       sidekiq_web        /sidekiq                                                                                          Sidekiq::Web
+#                         dashboard GET    /dashboard(.:format)                                                                              dashboards#show
+#                          api_keys GET    /api-keys(.:format)                                                                               api_keys#index
+#                                   POST   /api-keys(.:format)                                                                               api_keys#create
+#                       new_api_key GET    /api-keys/new(.:format)                                                                           api_keys#new
+#                           api_key DELETE /api-keys/:id(.:format)                                                                           api_keys#destroy
+#                        playground GET    /playground(.:format)                                                                             playgrounds#show
+#                                   POST   /playground(.:format)                                                                             playgrounds#create
+#                      audit_events GET    /audit-log(.:format)                                                                              audit_events#index
 #                     edit_settings GET    /settings/edit(.:format)                                                                          settings#edit
 #                          settings PATCH  /settings(.:format)                                                                               settings#update
 #                                   PUT    /settings(.:format)                                                                               settings#update
@@ -37,6 +45,25 @@
 #                   stripe_webhooks POST   /stripe/webhooks(.:format)                                                                        stripe_webhooks#create
 #             invitation_acceptance GET    /invitations/:token(.:format)                                                                     invitation_acceptances#show
 #                                   POST   /invitations/:token(.:format)                                                                     invitation_acceptances#create
+#                           new_sso GET    /sso/new(.:format)                                                                                sso/sessions#new
+#                               sso POST   /sso(.:format)                                                                                    sso/sessions#create
+#                      sso_metadata GET    /sso/:organization_slug/metadata(.:format)                                                        sso/metadata#show
+#                           sso_acs POST   /sso/:organization_slug/acs(.:format)                                                             sso/assertions#create
+#   refresh_metadata_sso_connection POST   /settings/sso/refresh_metadata(.:format)                                                          sso_connections#refresh_metadata
+#      verify_domain_sso_connection POST   /settings/sso/verify_domain(.:format)                                                             sso_connections#verify_domain
+#         scim_token_sso_connection POST   /settings/sso/scim_token(.:format)                                                                sso_connections#scim_token
+#                    sso_connection GET    /settings/sso(.:format)                                                                           sso_connections#show
+#                                   PATCH  /settings/sso(.:format)                                                                           sso_connections#update
+#                                   PUT    /settings/sso(.:format)                                                                           sso_connections#update
+#        scim_ServiceProviderConfig GET    /scim/v2/ServiceProviderConfig(.:format)                                                          scim/v2/discovery#service_provider_config
+#                scim_ResourceTypes GET    /scim/v2/ResourceTypes(.:format)                                                                  scim/v2/discovery#resource_types
+#                      scim_Schemas GET    /scim/v2/Schemas(.:format)                                                                        scim/v2/discovery#schemas
+#                        scim_users GET    /scim/v2/Users(.:format)                                                                          scim/v2/users#index
+#                                   POST   /scim/v2/Users(.:format)                                                                          scim/v2/users#create
+#                         scim_user GET    /scim/v2/Users/:id(.:format)                                                                      scim/v2/users#show
+#                                   DELETE /scim/v2/Users/:id(.:format)                                                                      scim/v2/users#destroy
+#                              scim PATCH  /scim/v2/Users/:id(.:format)                                                                      scim/v2/users#update
+#                                   PUT    /scim/v2/Users/:id(.:format)                                                                      scim/v2/users#replace
 #                     api_v1_search GET    /api/v1/search(.:format)                                                                          api/v1/search#show
 #                               api        /api/*path(.:format)                                                                              api/errors#not_found
 #                             about GET    /about(.:format)                                                                                  home#about
@@ -135,7 +162,7 @@ Rails.application.routes.draw do
     post :scim_token
   end
 
-  # SCIM 2.0, authenticated with the organization's SCIM token (ADR 0036).
+  # SCIM 2.0, authenticated with the organization's SCIM token (ADR 0037).
   scope "scim/v2", module: "scim/v2", as: :scim do
     get "ServiceProviderConfig", to: "discovery#service_provider_config"
     get "ResourceTypes", to: "discovery#resource_types"
