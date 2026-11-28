@@ -42,13 +42,24 @@ Local runs need no secrets: fake values come from `envs/mock.env`. Environments 
 
 Sign up creates a user, an organization they own and an owner membership in one transaction. Users may belong to several organizations; the current one is kept in the session (switcher in the navigation). Roles per membership: owner, admin, member (an organization always keeps one owner). Members page: change roles, remove members, invite by email: the invitation link is shown on the page, nothing is emailed. Tenant data is always reached through `Current.organization`, see ADR 0020.
 
+### Search API
+
+`GET /api/v1/search?engine=google|bing&q=...` with an API key (`Authorization: Bearer <key>` or `api_key`), documented in [docs/api.md](docs/api.md) and [docs/openapi.yaml](docs/openapi.yaml). `make seed` (development only) creates one demo key per demo organization and prints it once; `make api-key ORG=demo-org NAME=...` creates more in any environment. Try it:
+
+```sh
+make seed          # prints: API key for Demo Org (demo-org): sk_...
+curl -H "Authorization: Bearer sk_..." "http://localhost:3100/api/v1/search?engine=google&q=coffee+beans&country=us&language=en"
+```
+
+The stack must be restarted (`make up`) after pulling changes that add environment variables (`API_RATE_LIMIT`, `API_RATE_WINDOW_SECONDS`).
+
 ### Internationalization
 
 English and Spanish through Rails I18n. The locale is chosen per request: `?locale=es`, then the signed-in user's saved preference (Settings page), then the `Accept-Language` header, then English. Every user-facing string uses `t()`; keys live in `config/locales/en.yml` and `config/locales/es.yml` (split later as `config/locales/<area>.<locale>.yml`). `make lint` fails on missing or unused keys.
 
 To add a locale (for example `fr`): add `config/locales/fr.yml` (and per-area files), add `:fr` to `config.i18n.available_locales` in `config/application.rb` and to `locales` in `config/i18n-tasks.yml`, run `make lint`.
 
-JSON API errors carry a stable machine `code` in English (never translated) and a human `message` translated according to `Accept-Language`.
+JSON API errors carry a stable machine `code` in English (never translated) and a human `message` translated according to `Accept-Language` (ADR 0027); the search API applies this rule.
 
 ## Contributing
 
