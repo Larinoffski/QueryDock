@@ -1,0 +1,50 @@
+---
+es:
+  audit_events:
+    actions:
+      api_key:
+        created: Clave de API creada
+        revoked: Clave de API revocada
+      billing:
+        checkout_completed: Pago completado
+        checkout_started: Pago iniciado
+        customer_mismatch: Cliente de facturación no coincide
+        invoice_paid: Factura pagada
+        payment_failed: Pago fallido
+        subscription_canceled: Suscripción cancelada
+        subscription_synced: Suscripción actualizada
+      invitation:
+        accepted: Invitación aceptada
+        created: Invitación creada
+      membership:
+        removed: Miembro eliminado
+        role_changed: Rol cambiado
+      organization:
+        created: Organización creada
+        updated: Organización actualizada
+      user:
+        password_reset_completed: Restablecimiento de contraseña completado
+        password_reset_requested: Restablecimiento de contraseña solicitado
+        settings_updated: Ajustes actualizados
+        sign_in_failed: Inicio de sesión fallido
+        signed_in: Sesión iniciada
+        signed_out: Sesión cerrada
+        signed_up: Registro
+    index:
+      action: Acción
+      actor: Autor
+      any: Cualquiera
+      details: Detalles
+      empty: Ningún evento coincide.
+      filter: Filtrar
+      from: Desde
+      ip: Dirección IP
+      lead: Todo lo que ha cambiado en esta organización, lo más reciente primero.
+        Las horas son UTC.
+      pagination: Páginas del registro de auditoría
+      reset: Restablecer
+      subject: Sujeto
+      system: Sistema
+      time: Hora
+      title: Registro de auditoría
+      to: Hasta

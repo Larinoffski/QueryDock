@@ -1,0 +1,50 @@
+---
+en:
+  audit_events:
+    actions:
+      api_key:
+        created: API key created
+        revoked: API key revoked
+      billing:
+        checkout_completed: Checkout completed
+        checkout_started: Checkout started
+        customer_mismatch: Billing customer mismatch
+        invoice_paid: Invoice paid
+        payment_failed: Payment failed
+        subscription_canceled: Subscription canceled
+        subscription_synced: Subscription updated
+      invitation:
+        accepted: Invitation accepted
+        created: Invitation created
+      membership:
+        removed: Member removed
+        role_changed: Role changed
+      organization:
+        created: Organization created
+        updated: Organization updated
+      user:
+        password_reset_completed: Password reset completed
+        password_reset_requested: Password reset requested
+        settings_updated: Settings updated
+        sign_in_failed: Sign-in failed
+        signed_in: Signed in
+        signed_out: Signed out
+        signed_up: Signed up
+    index:
+      action: Action
+      actor: Actor
+      any: Any
+      details: Details
+      empty: No events match.
+      filter: Filter
+      from: From
+      ip: IP address
+      lead: Everything that changed in this organization, newest first. Times are
+        UTC.
+      pagination: Audit log pages
+      reset: Reset
+      subject: Subject
+      system: System
+      time: Time
+      title: Audit log
+      to: To
