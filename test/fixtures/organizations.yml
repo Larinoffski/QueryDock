@@ -2,19 +2,21 @@
 #
 # Table name: organizations
 #
-#  id                     :bigint           not null, primary key
-#  billing_synced_at      :datetime
-#  country                :string(2)
-#  current_period_end     :datetime
-#  name                   :string           not null
-#  past_due_since         :datetime
-#  plan                   :string           default("free"), not null
-#  slug                   :string           not null
-#  subscription_status    :string
-#  created_at             :datetime         not null
-#  updated_at             :datetime         not null
-#  stripe_customer_id     :string
-#  stripe_subscription_id :string
+#  id                      :bigint           not null, primary key
+#  country                 :string(2)
+#  current_period_end      :datetime
+#  invoice_synced_at       :datetime
+#  name                    :string           not null
+#  past_due_since          :datetime
+#  plan                    :string           default("free"), not null
+#  slug                    :string           not null
+#  subscription_started_at :datetime
+#  subscription_status     :string
+#  subscription_synced_at  :datetime
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#  stripe_customer_id      :string
+#  stripe_subscription_id  :string
 #
 # Indexes
 #
@@ -37,4 +39,5 @@ initech:
   stripe_customer_id: cus_initech
   stripe_subscription_id: sub_initech
   subscription_status: active
+  subscription_started_at: <%= 60.days.ago.to_fs(:db) %>
   current_period_end: <%= 20.days.from_now.to_fs(:db) %>

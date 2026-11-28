@@ -1,17 +1,15 @@
-# Sends the search usage of subscribed organizations to Stripe Billing Meters (every 5 minutes,
-# see config/schedule.yml and ADR 0031). The previous month is finished first, so usage counted
-# just before the rollover is billed in its own month.
+# Sends the billable search usage of organizations with a Stripe subscription to Stripe Billing
+# Meters (every 5 minutes, see config/schedule.yml and ADR 0031). The previous month is finished
+# first, so usage counted just before the rollover is billed in its own month. Organizations whose
+# subscription ended (or whose grace period ran out) are included while their counters can still
+# hold unreported usage.
 class ReportUsageJob < ApplicationJob
   def perform(now = Time.current)
-    this_month = now.utc.beginning_of_month
-    months = [ this_month.prev_month, this_month ]
-
-    Organization.pro.where.not(stripe_customer_id: nil).find_each do |organization|
-      next unless organization.subscribed?
-
-      months.each { |month| UsageReport.flush(organization, month, now:) }
-    rescue Stripe::StripeError => e
-      # One organization's failure must not stop the others; the next run retries from the same delta.
+    Organization.reportable_usage.find_each do |organization|
+      organization.flush_usage(now:)
+    rescue StandardError => e
+      # One organization's failure must not stop the others; the next run retries the same
+      # (identifier, value) pair from the stored state.
       Rails.error.report(e, handled: true, context: { organization_id: organization.id })
     end
   end
