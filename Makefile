@@ -17,7 +17,7 @@ COMPOSE = env $(addprefix -u ,$(ENV_FILE_KEYS)) docker compose -f compose.yaml -
 RUN = $(COMPOSE) run --rm app
 
 .DEFAULT_GOAL := help
-.PHONY: help check-env config build up down ps logs sh console db-prepare seed api-key stripe-event test lint lint-staged fmt annotate hooks
+.PHONY: help check-env config build up down ps logs sh console db-prepare seed api-key stripe-event test lint lint-staged fmt annotate hooks seed-volume bench profile load
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -84,3 +84,34 @@ annotate: ## Annotate models, fixtures and routes with schema comments
 
 hooks: ## Install the git pre-commit hook (RuboCop on staged files + make lint)
 	git config core.hooksPath .githooks
+
+# Performance (ADR 0039, docs/performance.md). Results land in tmp/perf/ (git-ignored).
+ROWS ?= 2000000
+RATE ?= 200
+DURATION ?= 60s
+PROFILE_N ?= 500
+
+seed-volume: ## Load-test data: make seed-volume [ROWS=2000000] audit_events and searches for the load-test organization (idempotent)
+	$(RUN) bin/rails perf:seed_volume ROWS=$(ROWS)
+
+bench: ## Benchmarks (benchmark-ips) and EXPLAIN ANALYZE of the heavy queries; writes tmp/perf/bench.txt (run seed-volume first)
+	mkdir -p tmp/perf
+	$(RUN) bin/rails runner perf/bench.rb
+
+profile: ## CPU (stackprof) and memory profiles of N searches: make profile [PROFILE_N=500]; writes tmp/perf/
+	mkdir -p tmp/perf
+	$(RUN) env PROFILE_N=$(PROFILE_N) bin/rails runner perf/profile.rb
+
+# Compose and k6 read RATE, DURATION, WEB_CONCURRENCY and RAILS_MAX_THREADS from the environment (make exports command-line variables).
+load: ENV = load
+load: export RATE := $(RATE)
+load: export DURATION := $(DURATION)
+load: ## k6 against the prod image: make load [RATE=200 DURATION=60s WEB_CONCURRENCY=2 RAILS_MAX_THREADS=5]; the stack stays up (make down ENV=load)
+	mkdir -p tmp/perf
+	$(COMPOSE) up -d --build --wait app worker
+	$(COMPOSE) exec -T app bin/rails perf:load_org KEYS=20 > tmp/perf/keys.raw
+	sed -n 's/^KEY=//p' tmp/perf/keys.raw > tmp/perf/keys.txt && test -s tmp/perf/keys.txt
+	{ echo "== before the run"; docker stats --no-stream $$($(COMPOSE) ps -q); } > tmp/perf/docker_stats.txt
+	rc=0; $(COMPOSE) run --rm --no-deps -T k6 run /scripts/search.js || rc=$$?; \
+	{ echo; echo "== after the run"; docker stats --no-stream $$($(COMPOSE) ps -q); } >> tmp/perf/docker_stats.txt; \
+	cat tmp/perf/load.txt; exit $$rc

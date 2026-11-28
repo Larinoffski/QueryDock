@@ -83,6 +83,7 @@ GEM
     ast (2.4.3)
     base64 (0.3.0)
     bcrypt (3.1.22)
+    benchmark-ips (2.15.1)
     better_html (2.2.0)
       actionview (>= 7.0)
       activesupport (>= 7.0)
@@ -463,6 +464,7 @@ PLATFORMS
 DEPENDENCIES
   annotaterb
   bcrypt (~> 3.1.7)
+  benchmark-ips
   bootsnap
   brakeman
   bullet
