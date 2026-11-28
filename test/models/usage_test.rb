@@ -34,6 +34,24 @@ class UsageTest < ActiveSupport::TestCase
     assert_equal pro.monthly_limit + 1, Usage.count(pro, at: @now)
   end
 
+  test "bill counts a served search in its own counter, with an expiry, and release never touches it" do
+    Usage.reserve(@free, @key, at: @now)
+    Usage.bill(@free, at: @now)
+    Usage.release(@free, @key, at: @now)
+
+    assert_equal 0, Usage.count(@free, at: @now)
+    assert_equal 1, Usage.billable_count(@free, at: @now)
+    assert_equal "#{Usage.namespace}billable:org:#{@free.id}:2026-11", Usage.billable_key(@free, @now)
+    assert_operator Usage.redis.call("TTL", Usage.billable_key(@free, @now)), :>, 44.days.to_i
+  end
+
+  test "billable counts are per organization and month" do
+    Usage.bill(@free, at: @now)
+
+    assert_equal 0, Usage.billable_count(@free, at: @now + 1.month)
+    assert_equal 0, Usage.billable_count(organizations(:globex), at: @now)
+  end
+
   test "release undoes a reserve" do
     Usage.reserve(@free, @key, at: @now)
     Usage.release(@free, @key, at: @now)

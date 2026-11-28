@@ -17,6 +17,10 @@ x-rails-environment: &rails-environment
   STRIPE_API_KEY: ${STRIPE_API_KEY:?}
   STRIPE_API_BASE: ${STRIPE_API_BASE:?}
   STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?}
+  STRIPE_PRICE_PRO_BASE: ${STRIPE_PRICE_PRO_BASE:?}
+  STRIPE_PRICE_PRO_METERED: ${STRIPE_PRICE_PRO_METERED:?}
+  STRIPE_METER_EVENT_NAME: ${STRIPE_METER_EVENT_NAME:?}
+  STRIPE_PAST_DUE_GRACE_DAYS: ${STRIPE_PAST_DUE_GRACE_DAYS:?}
   API_RATE_LIMIT: ${API_RATE_LIMIT:?}
   API_RATE_WINDOW_SECONDS: ${API_RATE_WINDOW_SECONDS:?}
   API_ORG_RATE_LIMIT: ${API_ORG_RATE_LIMIT:?}
@@ -77,6 +81,10 @@ services:
 
   redis:
     image: redis:8-alpine
+    # Usage counters are billing data: persist them (append-only file), see ADR 0031.
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -88,3 +96,4 @@ services:
 
 volumes:
   postgres-data:
+  redis-data:

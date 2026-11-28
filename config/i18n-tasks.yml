@@ -26,3 +26,6 @@ ignore_unused:
   - "memberships.roles.*"
   - "locales.*"
   - "api.errors.*"
+  # Built from a plan or a Stripe subscription status.
+  - "billings.plans.*"
+  - "billings.statuses.*"

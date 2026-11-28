@@ -55,6 +55,30 @@ The stack must be restarted (`make up`) after pulling changes that add environme
 
 Search log retention: each request is stored as a `Search` row (including the raw `q`) and deleted after `SEARCH_LOG_RETENTION_DAYS` days (default 30) by `PruneSearchesJob`, scheduled daily with sidekiq-cron (ADR 0028). Request logs carry the length of `q`, never its text. Prefer the `Authorization` header to the `api_key` parameter, see [docs/api.md](docs/api.md).
 
+### Billing
+
+Plans: free (100 searches a month, hard cap) and pro (5,000 included, overage billed). Upgrade and card management are Stripe-hosted pages (Checkout and Customer Portal, ADR 0029); the plan changes only when Stripe's webhooks are processed (`POST /stripe/webhooks`, stored in `stripe_events` and applied by `ProcessStripeEventJob`, ADR 0030). Search usage is sent to Stripe Billing Meters every 5 minutes by `ReportUsageJob` (ADR 0031): the app reports all usage and the included 5,000 are free through the tiers of the metered price in Stripe (first 5,000 units at 0, then the overage rate). Stripe ids and the grace period for past due payments (`STRIPE_PRICE_PRO_BASE`, `STRIPE_PRICE_PRO_METERED`, `STRIPE_METER_EVENT_NAME`, `STRIPE_PAST_DUE_GRACE_DAYS`) are in `envs/<env>.env`; `STRIPE_API_KEY` and `STRIPE_WEBHOOK_SECRET` are secrets (mocked in `envs/mock.env` locally). Billing reads its own Redis counter (served searches only) and Redis must persist (append-only, as in `compose.yaml`; ADR 0031). Processed Stripe events are deleted after `STRIPE_EVENT_RETENTION_DAYS` (default 90) by `PruneStripeEventsJob`. Restart the stack (`make up`) after pulling changes that add environment variables.
+
+#### Billing locally
+
+stripe-mock is stateless: it answers API calls but has no Checkout page and never sends webhooks (ADR 0032). `make stripe-event` plays Stripe's part: it builds a realistic event, signs it with the mock webhook secret and POSTs it to the running app.
+
+```sh
+make up && make seed
+# 1. sign in at http://localhost:3100/session/new as demo@example.com / Demo-Passw0rd (owner of Demo Org)
+# 2. open http://localhost:3100/billing and click "Upgrade to Pro": the app creates the Stripe customer and a
+#    Checkout Session in stripe-mock and redirects to its (fake) checkout.stripe.com URL
+# 3. play what Stripe would send after the payment:
+make stripe-event TYPE=checkout.session.completed ORG=demo-org
+make stripe-event TYPE=customer.subscription.updated ORG=demo-org            # period end, status active
+# 4. reload /billing: plan Pro, status Active, usage against 5,000 included
+make stripe-event TYPE=invoice.payment_failed ORG=demo-org                    # past due: grace period banner
+make stripe-event TYPE=customer.subscription.updated ORG=demo-org STATUS=active   # any Stripe status works
+make stripe-event TYPE=customer.subscription.deleted ORG=demo-org             # back to the free plan
+```
+
+Types: `checkout.session.completed`, `customer.subscription.created|updated|deleted`, `invoice.paid`, `invoice.payment_failed`. The worker applies each event within a second (`make logs`; processed events are the `stripe_events` rows and every change is in the audit log). Usage reporting: run `ReportUsageJob.perform_now` in `make console` or wait for the 5-minute schedule; the meter events go to stripe-mock, which accepts and forgets them. In tests the same stripe-mock container answers the real calls.
+
 ### Internationalization
 
 English and Spanish through Rails I18n. The locale is chosen per request: `?locale=es`, then the signed-in user's saved preference (Settings page), then the `Accept-Language` header, then English. Every user-facing string uses `t()`; keys live in `config/locales/en.yml` and `config/locales/es.yml` (split later as `config/locales/<area>.<locale>.yml`). `make lint` fails on missing or unused keys.

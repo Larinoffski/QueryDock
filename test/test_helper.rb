@@ -20,6 +20,7 @@ abort "Refusing to run tests against database #{database.inspect}: its name must
 require "rails/test_help"
 require_relative "test_helpers/session_test_helper"
 require_relative "test_helpers/api_key_test_helper"
+require_relative "test_helpers/stripe_test_helper"
 require "webmock/minitest"
 
 # No external HTTP in tests. stripe-mock (Stripe API stub) and localhost (system tests) are allowed.
@@ -44,6 +45,8 @@ module ActiveSupport
       Usage.redis.call("DEL", *Usage.redis.call("KEYS", "#{Usage.namespace}*").presence || [ "none" ])
       Rails.cache.clear
     end
+
+    include StripeTestHelper
 
     # Add more helper methods to be used by all tests here...
 
