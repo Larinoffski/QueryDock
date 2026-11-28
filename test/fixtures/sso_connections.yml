@@ -1,4 +1,36 @@
 # Verified connections for acme and globex. The identity provider is the throwaway key of SamlTestHelper.
+# == Schema Information
+#
+# Table name: sso_connections
+#
+#  id                      :bigint           not null, primary key
+#  email_domain            :string           not null
+#  enforce_sso             :boolean          default(FALSE), not null
+#  idp_certificates        :text             default([]), not null, is an Array
+#  idp_metadata_fetched_at :datetime
+#  idp_metadata_url        :string           not null
+#  idp_sso_url             :string
+#  jit_enabled             :boolean          default(FALSE), not null
+#  new_member_role         :string           default("member"), not null
+#  scim_token_digest       :string
+#  scim_token_generated_at :datetime
+#  scim_token_prefix       :string
+#  verified_at             :datetime
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#  idp_entity_id           :string
+#  organization_id         :bigint           not null
+#
+# Indexes
+#
+#  index_sso_connections_on_email_domain       (email_domain) UNIQUE
+#  index_sso_connections_on_organization_id    (organization_id) UNIQUE
+#  index_sso_connections_on_scim_token_digest  (scim_token_digest) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (organization_id => organizations.id) ON DELETE => cascade
+#
 acme:
   organization: acme
   email_domain: acme.test

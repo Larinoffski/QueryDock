@@ -1,4 +1,4 @@
-# What an identity provider may do to the organization's users through SCIM (ADR 0036). The
+# What an identity provider may do to the organization's users through SCIM (ADR 0037). The
 # SCIM resource id of a user is the id of their membership, so a resource is always inside one
 # organization. Every change is audited with the actor "SCIM".
 module SsoConnection::Provisioning

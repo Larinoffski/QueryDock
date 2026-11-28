@@ -1,4 +1,4 @@
-# Single sign-on and SCIM settings of one organization (ADR 0035, 0036, 0038).
+# Single sign-on and SCIM settings of one organization (ADR 0035, 0036, 0037).
 class CreateSsoConnections < ActiveRecord::Migration[8.1]
   def change
     create_table :sso_connections do |t|
