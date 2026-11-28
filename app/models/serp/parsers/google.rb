@@ -4,33 +4,33 @@ module Serp
     class Google < Base
       private
         def total_results
-          digits(@doc.at_css("#result-stats")&.children&.first&.text)
+          digits(one(@doc, "#result-stats")&.children&.first&.text)
         end
 
-        def organic_nodes = @doc.css("#rso div.g")
+        def organic_nodes = all(@doc, "#rso div.g")
 
         def organic(node)
-          anchor = node.at_css("a")
-          { title: clean(node.at_css("h3")), link: unwrap(anchor&.[]("href")), displayed_link: clean(node.at_css("cite")), snippet: clean(node.at_css(".VwiC3b")) }
+          anchor = one(node, "a")
+          { title: clean(one(node, "h3")), link: unwrap(anchor&.[]("href")), displayed_link: clean(one(node, "cite")), snippet: clean(one(node, ".VwiC3b")) }
         end
 
-        def ad_nodes = @doc.css("#tads .uEierd")
+        def ad_nodes = all(@doc, "#tads .uEierd")
 
         def ad(node)
-          { title: clean(node.at_css("[role=heading]")), link: node.at_css("a")&.[]("href"), displayed_link: clean(node.at_css(".x2VHCd")), description: clean(node.at_css(".MUxGbd")) }
+          { title: clean(one(node, "[role=heading]")), link: one(node, "a")&.[]("href"), displayed_link: clean(one(node, ".x2VHCd")), description: clean(one(node, ".MUxGbd")) }
         end
 
         def related_questions
-          @doc.css(".related-question-pair").map do |node|
-            { question: node["data-q"], snippet: clean(node.at_css(".hgKElc")), title: clean(node.at_css(".wDYxhc a h3")), link: node.at_css(".wDYxhc a")&.[]("href") }
+          all(@doc, ".related-question-pair").map do |node|
+            { question: node["data-q"], snippet: clean(one(node, ".hgKElc")), title: clean(one(node, ".wDYxhc a h3")), link: one(node, ".wDYxhc a")&.[]("href") }
           end
         end
 
-        def related_searches = @doc.css("#botstuff a.k8XOCe").map { |node| clean(node) }
+        def related_searches = all(@doc, "#botstuff a.k8XOCe").map { |node| clean(node) }
 
         def pagination
-          other = @doc.css("table.AaVjTc td a.fl").to_h { |node| [ clean(node), node["href"] ] }
-          { current: digits(@doc.at_css("td.YyVfkd")&.text).nonzero? || 1, next: @doc.at_css("a#pnnext")&.[]("href"), other_pages: other }
+          other = all(@doc, "table.AaVjTc td a.fl").to_h { |node| [ clean(node), node["href"] ] }
+          { current: digits(one(@doc, "td.YyVfkd")&.text).nonzero? || 1, next: one(@doc, "a#pnnext")&.[]("href"), other_pages: other }
         end
 
         # Result links are redirects: /url?q=<target>&sa=U.
