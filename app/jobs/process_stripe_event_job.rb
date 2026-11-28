@@ -1,7 +1,12 @@
-# Applies a stored Stripe webhook event (StripeEvent#process!). Retried with growing waits through
-# Sidekiq; the event is processed at most once however often the job runs.
+# Applies a stored Stripe webhook event (StripeEvent#process!). Retried with growing waits by
+# Active Job; when the attempts run out the event is marked processed with the reason and the job
+# ends normally, so Sidekiq does not retry it again on top (no stacked retries).
 class ProcessStripeEventJob < ApplicationJob
-  retry_on StandardError, wait: :polynomially_longer, attempts: 10
+  ATTEMPTS = 10
+
+  retry_on(StandardError, wait: :polynomially_longer, attempts: ATTEMPTS) do |job, error|
+    job.arguments.first.give_up(error)
+  end
   discard_on ActiveJob::DeserializationError
 
   def perform(stripe_event)

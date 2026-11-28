@@ -5,6 +5,7 @@ require "test_helper"
 # Table name: usage_reports
 #
 #  id                :bigint           not null, primary key
+#  pending_total     :bigint
 #  period            :string           not null
 #  reported_quantity :bigint           default(0), not null
 #  created_at        :datetime         not null
