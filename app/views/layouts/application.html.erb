@@ -20,14 +20,9 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <nav aria-label="<%= t(".locale_switcher") %>" class="mx-auto flex max-w-2xl justify-end gap-3 px-6 pt-6 text-sm">
-      <% I18n.available_locales.each do |locale| %>
-        <%= link_to locale.to_s.upcase, url_for(locale: locale),
-              class: [ "underline", (locale == I18n.locale ? "font-bold text-gray-900" : "text-indigo-600") ],
-              aria: { current: (locale == I18n.locale ? "true" : nil) } %>
-      <% end %>
-    </nav>
+  <body class="bg-gray-50">
+    <%= render "layouts/nav" %>
+    <div class="mx-auto max-w-5xl px-6 pt-6"><%= render "layouts/flash" %></div>
     <%= yield %>
   </body>
 </html>

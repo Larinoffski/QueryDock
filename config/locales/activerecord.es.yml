@@ -1,0 +1,27 @@
+---
+es:
+  activerecord:
+    attributes:
+      invitation:
+        email: Correo electrónico
+        role: Rol
+      organization:
+        country: País
+        name: Nombre
+      user:
+        email_address: Correo electrónico
+        locale: Idioma
+        name: Nombre
+        organization_name: Nombre de la organización
+        password: Contraseña
+        password_confirmation: Confirmación de la contraseña
+    errors:
+      models:
+        invitation:
+          attributes:
+            email:
+              already_member: ya pertenece a esta organización
+        membership:
+          attributes:
+            base:
+              last_owner: Una organización debe conservar al menos un propietario.

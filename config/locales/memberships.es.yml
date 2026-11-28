@@ -1,0 +1,47 @@
+---
+es:
+  invitation_acceptances:
+    create:
+      joined: Te uniste a %{organization}.
+    invalid:
+      body: Este enlace de invitación no es válido, ha caducado o ya se usó.
+      home: Ir a la página de inicio
+      title: Invitación no encontrada
+    show:
+      accept: Aceptar invitación
+      lead: "%{inviter} te invitó como %{role}."
+      sign_in: Iniciar sesión
+      sign_in_first: Regístrate o inicia sesión para aceptar.
+      sign_up: Regístrate
+      signed_in_as: Sesión iniciada como %{email}.
+      title: Unirse a %{organization}
+  invitations:
+    create:
+      created: Invitación creada. Comparte el enlace de abajo.
+    destroy:
+      revoked: Invitación revocada.
+  memberships:
+    destroy:
+      removed: Miembro eliminado.
+    index:
+      actions: Acciones
+      change_role: Cambiar
+      email: Correo electrónico
+      invite_hint: No se envía ningún correo. Comparte el enlace de invitación con
+        la persona.
+      invite_submit: Crear invitación
+      invite_title: Invitar a alguien
+      link_label: 'Enlace de invitación:'
+      name: Nombre
+      pending_title: Invitaciones pendientes
+      remove: Quitar
+      remove_confirm: "¿Quitar a %{name} de la organización?"
+      revoke: Revocar
+      role: Rol
+      title: Miembros de %{organization}
+    roles:
+      admin: Administrador
+      member: Miembro
+      owner: Propietario
+    update:
+      updated: Rol actualizado.

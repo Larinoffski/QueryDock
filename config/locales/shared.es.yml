@@ -1,0 +1,15 @@
+---
+es:
+  errors:
+    forbidden:
+      back: Volver a miembros
+      body: Tu rol en esta organización no permite esta acción.
+      title: No permitido
+  locales:
+    en: English
+    es: Español
+  shared:
+    errors:
+      heading:
+        one: 1 error impidió guardar
+        other: "%{count} errores impidieron guardar"
