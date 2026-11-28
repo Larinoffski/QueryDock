@@ -36,6 +36,11 @@ class StripeEventTest < ActiveSupport::TestCase
     StripeEvent.receive(stripe_event(type, object, id:, created:)).tap { |event| event.process! }
   end
 
+  test "receive without an id or type raises KeyError" do
+    assert_raises(KeyError) { StripeEvent.receive({ "type" => "invoice.paid" }) }
+    assert_raises(KeyError) { StripeEvent.receive({ "id" => "evt_1" }) }
+  end
+
   test "receive stores the event and a duplicate id is not stored twice" do
     event = stripe_event("invoice.paid", invoice_object(@pro), id: "evt_dup")
 
@@ -72,7 +77,7 @@ class StripeEventTest < ActiveSupport::TestCase
 
     assert_equal "billing.checkout_completed", audit.action
     assert_nil audit.actor
-    assert_equal @now, @org.reload.billing_synced_at
+    assert_equal @now, @org.reload.subscription_synced_at
   end
 
   test "checkout.session.completed finds the organization by client_reference_id when the customer is unknown" do
@@ -198,16 +203,117 @@ class StripeEventTest < ActiveSupport::TestCase
     @pro.reload
 
     assert_equal "canceled", @pro.subscription_status
-    assert_equal @now, @pro.billing_synced_at
+    assert_equal @now, @pro.subscription_synced_at
     assert_not_nil stale.processed_at
     assert_equal 1, AuditEvent.where(organization: @pro, action: "billing.subscription_synced").count
   end
 
-  test "an event with the same timestamp as the last one is still applied" do
-    receive("customer.subscription.updated", subscription_object(@pro, status: "past_due", id: "sub_initech"))
-    receive("customer.subscription.updated", subscription_object(@pro, status: "active", id: "sub_initech"))
+  test "in the same second a worse status wins and a canceled subscription never goes back to active" do
+    receive("customer.subscription.updated", subscription_object(@pro, status: "active"))
+    receive("customer.subscription.updated", subscription_object(@pro, status: "past_due"))
+
+    assert_equal "past_due", @pro.reload.subscription_status
+
+    receive("customer.subscription.deleted", subscription_object(@pro, status: "canceled"))
+    receive("customer.subscription.updated", subscription_object(@pro, status: "active"))
+
+    assert_equal "canceled", @pro.reload.subscription_status
+  end
+
+  test "an invoice event cannot overwrite a newer subscription event" do
+    receive("customer.subscription.updated", subscription_object(@pro, status: "canceled"), created: @now.to_i)
+    receive("invoice.payment_failed", invoice_object(@pro), created: @now.to_i - 30)
+
+    assert_equal "canceled", @pro.reload.subscription_status
+  end
+
+  test "invoice events and subscription events have separate watermarks" do
+    receive("invoice.paid", invoice_object(@pro), created: @now.to_i)
+    receive("customer.subscription.updated", subscription_object(@pro, status: "past_due"), created: @now.to_i - 30)
+
+    @pro.reload
+
+    assert_equal "past_due", @pro.subscription_status
+    assert_equal @now, @pro.invoice_synced_at
+  end
+
+  test "a payment failure changes nothing when the invoice belongs to another subscription" do
+    invoice = invoice_object(@pro).merge(parent: { subscription_details: { subscription: "sub_other" } })
+
+    receive("invoice.payment_failed", invoice)
 
     assert_equal "active", @pro.reload.subscription_status
+  end
+
+  test "a subscription event for another subscription is ignored while the current one is open" do
+    receive("customer.subscription.updated", subscription_object(@pro, id: "sub_other", status: "canceled"))
+
+    @pro.reload
+
+    assert_equal "sub_initech", @pro.stripe_subscription_id
+    assert_equal "active", @pro.subscription_status
+  end
+
+  test "a new subscription is taken over once the previous one is canceled" do
+    @pro.update!(subscription_status: "canceled", plan: "free")
+
+    receive("customer.subscription.created", subscription_object(@pro, id: "sub_second"), created: @now.to_i + 1)
+
+    assert_equal "sub_second", @pro.reload.stripe_subscription_id
+    assert_equal "pro", @pro.effective_plan
+  end
+
+  test "the first sync stores when the subscription started" do
+    receive("customer.subscription.created", subscription_object(@org, id: "sub_1").merge(customer: "cus_acme"))
+
+    assert_equal @now, @org.reload.subscription_started_at
+
+    receive("customer.subscription.updated", subscription_object(@org, id: "sub_1").merge(customer: "cus_acme"), created: @now.to_i + 60)
+
+    assert_equal @now, @org.reload.subscription_started_at
+  end
+
+  test "a checkout for an organization that already has another customer is rejected and audited" do
+    event = receive("checkout.session.completed", checkout_object(@org, customer: "cus_attacker"))
+
+    @org.reload
+
+    assert_equal "cus_acme", @org.stripe_customer_id
+    assert_predicate @org, :free?
+    assert_not_nil event.processed_at
+    assert_match(/customer mismatch/, event.error)
+    assert_nil event.organization
+    audit = AuditEvent.where(action: "billing.customer_mismatch").sole
+
+    assert_equal @org, audit.organization
+    assert_equal({ "event" => event.stripe_event_id, "customer" => "cus_attacker", "expected" => "cus_acme" }, audit.metadata)
+  end
+
+  test "client_reference_id is ignored for events other than checkout completion" do
+    event = StripeEvent.receive(stripe_event("invoice.paid", { id: "in_x", customer: "cus_unknown", client_reference_id: @org.id.to_s }))
+
+    assert_raises(StripeEvent::OrganizationNotFound) { event.process! }
+  end
+
+  test "deleting the subscription first reports the usage still unreported" do
+    Usage.redis.call("SET", Usage.billable_key(@pro, @now), 12)
+
+    receive("customer.subscription.deleted", subscription_object(@pro, status: "canceled"))
+
+    assert_equal 12, @pro.usage_reports.sole.reported_quantity
+    assert_equal "canceled", @pro.reload.subscription_status
+  end
+
+  test "a failed usage report keeps the subscription as it was and the event retriable" do
+    Usage.redis.call("SET", Usage.billable_key(@pro, @now), 12)
+    event = StripeEvent.receive(stripe_event("customer.subscription.deleted", subscription_object(@pro, status: "canceled")))
+
+    with_class_method(Stripe::Billing::MeterEvent, :create, ->(*) { raise Stripe::APIConnectionError, "down" }) do
+      assert_raises(Stripe::APIConnectionError) { event.process! }
+    end
+
+    assert_equal "active", @pro.reload.subscription_status
+    assert_nil event.reload.processed_at
   end
 
   test "processing twice does nothing the second time" do
@@ -218,11 +324,22 @@ class StripeEventTest < ActiveSupport::TestCase
     end
   end
 
-  test "an event without an organization is processed with a note and not retried" do
-    event = receive("invoice.paid", { id: "in_x", customer: "cus_nobody" })
+  test "an event without an organization is retried, not marked processed" do
+    event = StripeEvent.receive(stripe_event("invoice.paid", { id: "in_x", customer: "cus_nobody" }))
 
-    assert_not_nil event.processed_at
-    assert_equal "organization not found", event.error
+    assert_raises(StripeEvent::OrganizationNotFound) { event.process! }
+
+    assert_nil event.reload.processed_at
+    assert_equal "StripeEvent::OrganizationNotFound: organization not found", event.error
+  end
+
+  test "give_up marks an event processed with the reason" do
+    event = StripeEvent.receive(stripe_event("invoice.paid", { id: "in_x", customer: "cus_nobody" }))
+
+    event.give_up(RuntimeError.new("still failing"))
+
+    assert_not_nil event.reload.processed_at
+    assert_match(/gave up: RuntimeError: still failing/, event.error)
   end
 
   test "an unhandled type is marked processed" do

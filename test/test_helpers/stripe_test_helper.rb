@@ -8,7 +8,7 @@ module StripeTestHelper
       "data" => { "object" => object.deep_stringify_keys } }
   end
 
-  def subscription_object(organization, status: "active", id: "sub_test", period_end: 1.month.from_now.to_i)
+  def subscription_object(organization, status: "active", id: organization.stripe_subscription_id || "sub_test", period_end: 1.month.from_now.to_i)
     { id:, object: "subscription", customer: organization.stripe_customer_id, status:,
       metadata: { organization_id: organization.id.to_s },
       items: { data: [ { current_period_end: period_end } ] } }

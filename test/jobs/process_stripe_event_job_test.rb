@@ -21,6 +21,17 @@ class ProcessStripeEventJobTest < ActiveJob::TestCase
     assert_match(/audit down/, event.reload.error)
   end
 
+  test "when the retries are exhausted the event is marked processed with the reason and the job ends" do
+    event = StripeEvent.receive(stripe_event("invoice.paid", { id: "in_x", customer: "cus_nobody" }))
+    job = ProcessStripeEventJob.new(event)
+    job.exception_executions = { "[StandardError]" => ProcessStripeEventJob::ATTEMPTS - 1 }
+
+    assert_no_enqueued_jobs { assert_nothing_raised { job.perform_now } }
+
+    assert_not_nil event.reload.processed_at
+    assert_match(/gave up: StripeEvent::OrganizationNotFound/, event.error)
+  end
+
   test "a deleted event is discarded" do
     event = StripeEvent.receive(stripe_event("invoice.paid", invoice_object(@org)))
     job = ProcessStripeEventJob.new(event)
