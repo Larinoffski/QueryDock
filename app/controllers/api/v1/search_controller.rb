@@ -3,12 +3,16 @@
 module Api
   module V1
     class SearchController < BaseController
-      LOGGED_PARAMS = %w[engine q page country language no_cache].freeze
+      # engine and q are columns of Search; the rest goes to its params column.
+      LOGGED_PARAMS = %w[page country language no_cache].freeze
 
       before_action { require_scope(:search) }
+      # Per key, then per organization so that many keys do not multiply the throughput. Both count
+      # every request, cached or not, no_cache included.
       rate_limit to: Rails.configuration.x.api.rate_limit, within: Rails.configuration.x.api.rate_window,
-        by: -> { Current.api_key.token_digest },
-        with: -> { raise Api::Error.new(:rate_limited, headers: { "Retry-After" => Rails.configuration.x.api.rate_window.to_i.to_s }) }
+        by: -> { Current.api_key.token_digest }, with: :key_rate_limited, store: Rails.cache, name: "key"
+      rate_limit to: Rails.configuration.x.api.org_rate_limit, within: Rails.configuration.x.api.rate_window,
+        by: -> { Current.organization.id }, with: :key_rate_limited, store: Rails.cache, name: "org"
       around_action :record_search
 
       def show
@@ -17,14 +21,15 @@ module Api
 
         organization = Current.organization
         api_key = Current.api_key
-        raise Api::Error.new(:quota_exceeded, plan: organization.plan, limit: organization.monthly_limit) unless Usage.reserve(organization, api_key)
+        at = Time.now.utc # one month for reserve and release, even across midnight
+        raise Api::Error.new(:quota_exceeded, plan: organization.plan, limit: organization.monthly_limit) unless Usage.reserve(organization, api_key, at:)
 
         begin
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           result, @cached = Serp.search(query)
           render json: payload(query, result, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
         rescue StandardError
-          Usage.release(organization, api_key)
+          Usage.release(organization, api_key, at:)
           raise
         end
       end
@@ -39,8 +44,19 @@ module Api
           }
         end
 
-        # Wraps the checks after the rate limit, so refused requests are logged too (rate-limited
-        # ones are not: a flood must not turn into a flood of rows).
+        def key_rate_limited
+          rate_limited(Rails.configuration.x.api.rate_window)
+        end
+
+        # Lograge logs the length of q, never q itself (see config/initializers/lograge.rb).
+        def append_info_to_payload(payload)
+          super
+          payload[:q_length] = params[:q].to_s.length
+        end
+
+        # Wraps the checks after the rate limits (and the scope check), so parameter and quota
+        # refusals are logged. Not logged: 401 and 403 (they run before) and rate-limited requests
+        # (a flood must not turn into a flood of rows). ADR 0027 lists the logged statuses.
         def record_search
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           begin
@@ -52,12 +68,21 @@ module Api
           log_search(((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round)
         end
 
+        # The log must never turn a served search into a 500: failures are reported and swallowed.
         def log_search(duration_ms)
-          logged = request.query_parameters.slice(*LOGGED_PARAMS).transform_values { |value| value.to_s.truncate(512) }
           Current.organization.searches.create!(
-            api_key: Current.api_key, engine: logged["engine"]&.truncate(32), q: logged["q"], params: logged,
+            api_key: Current.api_key, engine: logged_value(:engine)&.truncate(32), q: logged_value(:q),
+            params: request.query_parameters.slice(*LOGGED_PARAMS).transform_values { |value| logged_value(value) },
             status: @error_code&.to_s || "success", http_status: response.status, duration_ms:, cached: @cached || false
           )
+        rescue StandardError => error
+          Rails.error.report(error, handled: true, severity: :warning, context: { organization_id: Current.organization&.id })
+        end
+
+        # Raw client input, bounded and without NUL bytes (PostgreSQL rejects them).
+        def logged_value(name_or_value)
+          value = name_or_value.is_a?(Symbol) ? request.query_parameters[name_or_value.to_s] : name_or_value
+          value&.to_s&.delete("\0")&.truncate(512)
         end
     end
   end

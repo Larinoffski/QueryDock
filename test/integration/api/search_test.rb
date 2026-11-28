@@ -190,11 +190,11 @@ class Api::SearchTest < ActionDispatch::IntegrationTest
     ok, bad = Search.where(organization: organizations(:acme)).order(:id).to_a
 
     assert_equal [ "success", 200, "google", "coffee beans", api_keys(:acme) ], [ ok.status, ok.http_status, ok.engine, ok.q, ok.api_key ]
-    assert_equal "coffee beans", ok.params["q"]
+    assert_equal({}, ok.params, "engine and q are columns, not repeated in params")
     assert_not ok.cached
     assert_operator ok.duration_ms, :>=, 0
     assert_equal [ "invalid_parameter", 400 ], [ bad.status, bad.http_status ]
-    assert_equal "99", bad.params["page"]
+    assert_equal({ "page" => "99" }, bad.params)
   end
 
   test "a key of one organization never reaches another's data" do
@@ -214,5 +214,98 @@ class Api::SearchTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal 0, Usage.count(organizations(:acme))
+  end
+
+  test "control characters in any string parameter are 400" do
+    [ { q: "a\u0007b" }, { engine: "go\ngle" }, { country: "u\u0000" }, { language: "e\u0001" } ].each do |bad|
+      search(bad)
+
+      assert_response :bad_request, bad.inspect
+      assert_equal "invalid_parameter", json.dig("error", "code")
+    end
+    get "/api/v1/search?engine=google&q=tea%00", headers: bearer(:acme)
+
+    assert_response :bad_request
+    assert_equal 0, Usage.count(organizations(:acme))
+  end
+
+  test "page and no_cache are strict" do
+    [ { page: "1abc" }, { page: "2.7" }, { page: "-1" }, { page: " 3" }, { no_cache: "garbage" }, { no_cache: "yes" } ].each do |bad|
+      search(bad)
+
+      assert_response :bad_request, bad.inspect
+    end
+    search({ page: "3", no_cache: "1" })
+
+    assert_response :success
+    assert_equal 3, json.dig("search_parameters", "page")
+  end
+
+  test "a failing search log never turns a served search into a 500" do
+    reported = []
+    subscriber = Object.new
+    subscriber.define_singleton_method(:report) { |error, **| reported << error }
+    Rails.error.subscribe(subscriber)
+
+    with_class_method(Search, :new, ->(*) { raise ActiveRecord::StatementInvalid, "boom" }) { search }
+
+    assert_response :success
+    assert_equal 1, reported.size
+  ensure
+    Rails.error.unsubscribe(subscriber)
+  end
+
+  test "NUL bytes in a logged value are stripped" do
+    get "/api/v1/search?engine=google&q=tea&country=us%00x", headers: bearer(:acme)
+
+    assert_response :bad_request
+    assert_equal "usx", Search.where(organization: organizations(:acme)).last.params["country"]
+  end
+
+  test "403 and 401 are not logged" do
+    search({}, key: :acme_no_scope)
+    search({}, key: nil)
+
+    assert_equal 0, Search.count
+  end
+
+  test "the organization rate limit is shared by all its keys, no_cache included" do
+    second = ApiKey.issue!(organization: organizations(:acme), name: "second")
+    first_key = Rails.configuration.x.api.rate_limit
+    first_key.times { search({ no_cache: "true" }) }
+    (Rails.configuration.x.api.org_rate_limit - first_key).times do
+      get "/api/v1/search", params: { engine: "google", q: "x" }, headers: { "Authorization" => "Bearer #{second.plaintext}" }
+
+      assert_response :success
+    end
+    get "/api/v1/search", params: { engine: "google", q: "x" }, headers: { "Authorization" => "Bearer #{second.plaintext}" }
+
+    assert_response :too_many_requests
+    assert_equal "rate_limited", json.dig("error", "code")
+    assert_predicate response.headers["Retry-After"], :present?
+  end
+
+  test "the client IP is rate limited before authentication" do
+    Rails.configuration.x.api.ip_rate_limit.times { search({}, key: nil) }
+    search({}, key: nil)
+
+    assert_response :too_many_requests
+    assert_equal "rate_limited", json.dig("error", "code")
+    search
+
+    assert_response :too_many_requests
+  end
+
+  test "the search is logged with the length of q, never q" do
+    payload = nil
+    subscriber = ActiveSupport::Notifications.subscribe("process_action.action_controller") { |event| payload = event.payload }
+
+    search({ q: "secret words" })
+
+    assert_equal 12, payload[:q_length]
+    assert_equal "[FILTERED]", payload[:params]["q"]
+    assert_not_includes SensitivePath.filter("/api/v1/search?q=secret+words&engine=google"), "secret"
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber)
   end
 end

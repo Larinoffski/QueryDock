@@ -19,6 +19,9 @@ x-rails-environment: &rails-environment
   STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?}
   API_RATE_LIMIT: ${API_RATE_LIMIT:?}
   API_RATE_WINDOW_SECONDS: ${API_RATE_WINDOW_SECONDS:?}
+  API_ORG_RATE_LIMIT: ${API_ORG_RATE_LIMIT:?}
+  API_IP_RATE_LIMIT: ${API_IP_RATE_LIMIT:?}
+  API_IP_RATE_WINDOW_SECONDS: ${API_IP_RATE_WINDOW_SECONDS:?}
 
 # One image for app, css and worker; dev target with the code bind-mounted by default.
 x-rails: &rails

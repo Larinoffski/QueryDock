@@ -16,10 +16,10 @@ class SensitivePathTest < ActiveSupport::TestCase
   end
 
   test "filters the api_key query parameter of the search API" do
-    filtered = SensitivePath.filter("/api/v1/search?q=tea&api_key=sk_secret123")
+    filtered = SensitivePath.filter("/api/v1/search?page=2&api_key=sk_secret123")
 
     assert_includes filtered, "api_key=%5BFILTERED%5D"
-    assert_includes filtered, "q=tea"
+    assert_includes filtered, "page=2"
     assert_not_includes filtered, "sk_secret123"
   end
 
