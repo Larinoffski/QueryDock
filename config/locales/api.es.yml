@@ -6,6 +6,7 @@ es:
         country: país
         engine: motor
         language: idioma
+        no_cache: no_cache
         page: página
         q: q
   api:

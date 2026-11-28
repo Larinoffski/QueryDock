@@ -7,6 +7,10 @@ module Api
 
     # Errors are rendered inside the locale block (rescue_from would run after it ended).
     around_action :render_api_errors
+    # Before authentication, so a flood of requests with bad or no keys is cut off too. The counters
+    # live in Rails.cache (Redis outside tests), shared by all app processes.
+    rate_limit to: Rails.configuration.x.api.ip_rate_limit, within: Rails.configuration.x.api.ip_rate_window,
+      by: -> { request.remote_ip }, with: :ip_rate_limited, store: Rails.cache, scope: "api-ip"
     before_action :authenticate_api_key
 
     private
@@ -32,6 +36,14 @@ module Api
 
       def bearer_token
         request.authorization.to_s[/\ABearer +(\S+)\z/i, 1]
+      end
+
+      def ip_rate_limited
+        rate_limited(Rails.configuration.x.api.ip_rate_window)
+      end
+
+      def rate_limited(window)
+        raise Api::Error.new(:rate_limited, headers: { "Retry-After" => window.to_i.to_s })
       end
 
       def require_scope(scope)

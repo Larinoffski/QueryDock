@@ -19,7 +19,7 @@ The app reads only these (ADR 0014); all are required.
 
 | Variable | Where it comes from |
 |---|---|
-| `DEPLOY_ENV`, `RAILS_ENV`, `APP_HOSTS`, `DB_PORT`, `DB_NAME`, `STRIPE_API_BASE`, `API_RATE_LIMIT` (requests per key per window), `API_RATE_WINDOW_SECONDS` | `envs/<env>.env` |
+| `DEPLOY_ENV`, `RAILS_ENV`, `APP_HOSTS`, `DB_PORT`, `DB_NAME`, `STRIPE_API_BASE`, `API_RATE_LIMIT` (requests per key per window), `API_RATE_WINDOW_SECONDS` (per key and per organization window), `API_ORG_RATE_LIMIT` (per organization, all keys), `API_IP_RATE_LIMIT`, `API_IP_RATE_WINDOW_SECONDS` (per client IP, before authentication). Optional: `SEARCH_LOG_RETENTION_DAYS` (default 30) | `envs/<env>.env` |
 | `DB_HOST`, `REDIS_URL` | `envs/<env>.env` for local and test (compose services); platform for staging and production |
 | `SECRET_KEY_BASE`, `DB_USER`, `DB_PASSWORD`, `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | `envs/mock.env` for local and test; platform for staging and production |
 

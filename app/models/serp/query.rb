@@ -15,14 +15,32 @@ module Serp
     attribute :language, :string, default: "en"
     attribute :no_cache, :boolean, default: false
 
+    # Control characters are checked on the raw value, before strip and squish would hide them.
     %i[engine country language].each do |name|
-      define_method("#{name}=") { |value| super(value&.strip&.downcase) }
+      define_method("#{name}=") do |value|
+        reject_control_characters(name, value)
+        super(value&.strip&.downcase)
+      end
     end
 
     def q=(value)
+      reject_control_characters(:q, value)
       super(value&.squish)
     end
 
+    # Strict: "1abc" and "2.7" are invalid, not 1 and 2 (0 fails the range check).
+    def page=(value)
+      super(value.is_a?(String) && !value.match?(/\A\d{1,9}\z/) ? 0 : value)
+    end
+
+    # Strict: only true/false/1/0 are accepted; anything else is reported as invalid.
+    def no_cache=(value)
+      @no_cache_invalid = value.is_a?(String) && !value.downcase.in?(%w[true false 1 0])
+      super(@no_cache_invalid ? nil : value)
+    end
+
+    validate { @control_characters&.each { |name| errors.add(name, :invalid) } }
+    validate { errors.add(:no_cache, :invalid) if @no_cache_invalid }
     validates :engine, inclusion: { in: ENGINES }
     validates :q, presence: true, length: { maximum: MAX_QUERY_LENGTH }
     validates :page, inclusion: { in: PAGES }
@@ -33,6 +51,11 @@ module Serp
     def self.from_params(params)
       new(params.permit(*attribute_names).to_h.compact_blank)
     end
+
+    def reject_control_characters(name, value)
+      (@control_characters ||= []) << name if value.to_s.match?(/[[:cntrl:]]/)
+    end
+    private :reject_control_characters
 
     # The query text lowercased and squished: "Coffee  Beans " and "coffee beans" are one cache entry.
     def normalized_q

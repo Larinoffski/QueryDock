@@ -56,7 +56,8 @@ RUN bundle exec bootsnap precompile -j 1 --gemfile app/ lib/
 # The assets task boots the app, so the required variables get build-time placeholders.
 RUN SECRET_KEY_BASE_DUMMY=1 DB_HOST=build DB_PORT=5432 DB_NAME=build DB_USER=build DB_PASSWORD=build \
     REDIS_URL=redis://build:6379/0 STRIPE_API_KEY=build STRIPE_API_BASE=http://build \
-    STRIPE_WEBHOOK_SECRET=build APP_HOSTS=build API_RATE_LIMIT=60 API_RATE_WINDOW_SECONDS=60 ./bin/rails assets:precompile
+    STRIPE_WEBHOOK_SECRET=build APP_HOSTS=build API_RATE_LIMIT=60 API_RATE_WINDOW_SECONDS=60 \
+    API_ORG_RATE_LIMIT=300 API_IP_RATE_LIMIT=600 API_IP_RATE_WINDOW_SECONDS=60 ./bin/rails assets:precompile
 
 # Production: runtime libraries, gems and the precompiled app, as a non-root user.
 FROM base AS prod
