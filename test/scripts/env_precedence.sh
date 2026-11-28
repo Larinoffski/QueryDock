@@ -7,6 +7,10 @@ env_name=staging
 file_value=$(sed -n 's/^DB_NAME=//p' "envs/${env_name}.env")
 [ -n "$file_value" ] || { echo "DB_NAME missing from the ${env_name} env file" >&2; exit 1; }
 
+# An empty secrets directory: a developer's own secrets file must not affect the check.
+SECRETS_DIR=$(mktemp -d)
+export SECRETS_DIR
+
 rendered=$(
   DB_NAME=wrong \
   DB_HOST=shell-only-db-host \
