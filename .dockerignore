@@ -26,3 +26,17 @@ envs
 compose*.yaml
 Makefile
 *.md
+
+# Rails: bundler config, runtime state, build output
+/.bundle
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/storage/*
+!/storage/.keep
+/node_modules/
+/app/assets/builds/*
+!/app/assets/builds/.keep
+/public/assets
+/coverage
