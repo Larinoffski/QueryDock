@@ -15,6 +15,14 @@ class SensitivePathTest < ActiveSupport::TestCase
     assert_not_includes filtered, "secret"
   end
 
+  test "filters the api_key query parameter of the search API" do
+    filtered = SensitivePath.filter("/api/v1/search?q=tea&api_key=sk_secret123")
+
+    assert_includes filtered, "api_key=%5BFILTERED%5D"
+    assert_includes filtered, "q=tea"
+    assert_not_includes filtered, "sk_secret123"
+  end
+
   test "leaves other paths alone" do
     assert_equal "/members", SensitivePath.filter("/members")
     assert_equal "/invitations", SensitivePath.filter("/invitations")

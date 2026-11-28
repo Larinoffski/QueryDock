@@ -104,6 +104,14 @@ Rails.application.routes.draw do
   get "invitations/:token", to: "invitation_acceptances#show", as: :invitation_acceptance
   post "invitations/:token", to: "invitation_acceptances#create"
 
+  # JSON API, authenticated with API keys (see docs/api.md). Unknown API paths answer with a JSON 404.
+  namespace :api do
+    namespace :v1 do
+      get "search", to: "search#show"
+    end
+    match "*path", to: "errors#not_found", via: :all
+  end
+
   get "about" => "home#about"
   root "home#index"
 end
