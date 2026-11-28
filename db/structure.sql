@@ -205,7 +205,9 @@ CREATE TABLE public.organizations (
     subscription_status character varying,
     current_period_end timestamp(6) without time zone,
     past_due_since timestamp(6) without time zone,
-    billing_synced_at timestamp(6) without time zone
+    subscription_synced_at timestamp(6) without time zone,
+    invoice_synced_at timestamp(6) without time zone,
+    subscription_started_at timestamp(6) without time zone
 );
 
 
@@ -354,6 +356,7 @@ CREATE TABLE public.usage_reports (
     organization_id bigint NOT NULL,
     period character varying NOT NULL,
     reported_quantity bigint DEFAULT 0 NOT NULL,
+    pending_total bigint,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT usage_reports_reported_quantity_non_negative CHECK ((reported_quantity >= 0))
