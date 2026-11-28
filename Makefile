@@ -26,8 +26,9 @@ CONFIG_FLAGS ?= -q
 config: ## Validate compose files for ENV
 	$(COMPOSE) config $(CONFIG_FLAGS)
 
-check-env: ## Check that env file values beat shell variables
+check-env: ## Check that env file values beat shell variables and mock keys stay out of staging and production
 	sh test/scripts/env_precedence.sh
+	sh test/scripts/mock_keys_isolation.sh
 
 build: ## Build the app image
 	$(COMPOSE) build
