@@ -132,4 +132,16 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to api_keys_path
   end
+
+  test "the answer with the plaintext is not cacheable and the page opts out of Turbo's cache" do
+    sign_in_as users(:alice)
+
+    post api_keys_path, params: { api_key: { name: "CI" } }, as: :turbo_stream
+
+    assert_equal "no-store", response.headers["Cache-Control"]
+
+    get api_keys_path
+
+    assert_select "meta[name=turbo-cache-control][content=no-cache]"
+  end
 end

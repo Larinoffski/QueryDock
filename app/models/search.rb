@@ -37,6 +37,20 @@ class Search < ApplicationRecord
   # A served search updates the organization's live dashboard (throttled, ADR 0033).
   after_create_commit :refresh_dashboard, if: -> { status == "success" }
 
+  # Logs a request for the dashboard. The log must never turn a served search into a 500 (it runs
+  # after the search was billed): failures are reported and swallowed. Raw client input is bounded
+  # and stripped of NUL bytes (PostgreSQL rejects them) by `clean`.
+  def self.log(organization, engine:, q:, params:, **attributes)
+    organization.searches.create!(engine: clean(engine)&.truncate(32), q: clean(q), params: params.transform_values { |value| clean(value) }, **attributes)
+  rescue StandardError => error
+    Rails.error.report(error, handled: true, severity: :warning, context: { organization_id: organization&.id })
+    nil
+  end
+
+  def self.clean(value)
+    value&.to_s&.delete("\0")&.truncate(512)
+  end
+
   private
     def refresh_dashboard
       DashboardRefreshJob.enqueue_throttled(organization_id)

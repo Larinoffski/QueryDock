@@ -75,6 +75,26 @@ class AuditEventsControllerTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", 3
   end
 
+  test "hash and array filters are ignored instead of failing" do
+    sign_in_as users(:alice)
+    event("user.signed_in")
+
+    get "/audit-log?event_action[a]=1&actor_id[]=2&from[x]=y&to[]=z"
+
+    assert_response :success
+    assert_select "tbody tr", 1
+  end
+
+  test "the actor filter lists former members that appear in the events" do
+    sign_in_as users(:alice)
+    event("user.signed_in", actor: users(:dave))
+
+    get audit_events_path
+
+    assert_select "select[name=actor_id] option", text: "Dave Globex"
+    assert_select "select[name=actor_id] option", text: "Carol Member"
+  end
+
   test "paginates and keeps the filters in the page links" do
     sign_in_as users(:alice)
     30.times { |i| event("user.signed_in", at: i.minutes.ago) }

@@ -52,21 +52,10 @@ module Api
           log_search(((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round)
         end
 
-        # The log must never turn a served search into a 500: failures are reported and swallowed.
         def log_search(duration_ms)
-          Current.organization.searches.create!(
-            api_key: Current.api_key, engine: logged_value(:engine)&.truncate(32), q: logged_value(:q),
-            params: request.query_parameters.slice(*LOGGED_PARAMS).transform_values { |value| logged_value(value) },
-            status: @error_code&.to_s || "success", http_status: response.status, duration_ms:, cached: @cached || false
-          )
-        rescue StandardError => error
-          Rails.error.report(error, handled: true, severity: :warning, context: { organization_id: Current.organization&.id })
-        end
-
-        # Raw client input, bounded and without NUL bytes (PostgreSQL rejects them).
-        def logged_value(name_or_value)
-          value = name_or_value.is_a?(Symbol) ? request.query_parameters[name_or_value.to_s] : name_or_value
-          value&.to_s&.delete("\0")&.truncate(512)
+          Search.log(Current.organization, api_key: Current.api_key, engine: request.query_parameters["engine"], q: request.query_parameters["q"],
+            params: request.query_parameters.slice(*LOGGED_PARAMS),
+            status: @error_code&.to_s || "success", http_status: response.status, duration_ms:, cached: @cached || false)
         end
     end
   end

@@ -52,10 +52,8 @@ class PlaygroundsController < ApplicationController
     end
 
     def log_search(status:, http_status:, started:, cached: false)
-      Current.organization.searches.create!(
-        api_key: @selected_key, engine: @query.engine.to_s.truncate(32), q: @query.q.to_s.delete("\0").truncate(512), params: logged_params,
-        status:, http_status:, duration_ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round, cached:
-      )
+      Search.log(Current.organization, api_key: @selected_key, engine: @query.engine, q: @query.q, params: logged_params,
+        status:, http_status:, duration_ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round, cached:)
     end
 
     def logged_params

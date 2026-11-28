@@ -7,19 +7,19 @@
     <%= form_with url: audit_events_path, method: :get, class: "card grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end" do |form| %>
       <div>
         <%= form.label :event_action, t(".action"), class: "field-label" %>
-        <%= form.select :event_action, audit_action_options, { include_blank: t(".any"), selected: params[:event_action] }, class: "field-input" %>
+        <%= form.select :event_action, audit_action_options, { include_blank: t(".any"), selected: @event_action }, class: "field-input" %>
       </div>
       <div>
         <%= form.label :actor_id, t(".actor"), class: "field-label" %>
-        <%= form.select :actor_id, @actors.map { |user| [ user.name, user.id ] }, { include_blank: t(".any"), selected: params[:actor_id] }, class: "field-input" %>
+        <%= form.select :actor_id, @actors.map { |user| [ user.name, user.id ] }, { include_blank: t(".any"), selected: @actor_id }, class: "field-input" %>
       </div>
       <div>
         <%= form.label :from, t(".from"), class: "field-label" %>
-        <%= form.date_field :from, value: params[:from], class: "field-input" %>
+        <%= form.date_field :from, value: @from, class: "field-input" %>
       </div>
       <div>
         <%= form.label :to, t(".to"), class: "field-label" %>
-        <%= form.date_field :to, value: params[:to], class: "field-input" %>
+        <%= form.date_field :to, value: @to, class: "field-input" %>
       </div>
       <div class="flex gap-3">
         <%= form.submit t(".filter"), name: nil, class: "btn-primary" %>
