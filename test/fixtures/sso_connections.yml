@@ -1,0 +1,28 @@
+# Verified connections for acme and globex. The identity provider is the throwaway key of SamlTestHelper.
+acme:
+  organization: acme
+  email_domain: acme.test
+  verified_at: <%= 1.day.ago.to_fs(:db) %>
+  idp_metadata_url: https://idp.acme.test/metadata
+  idp_entity_id: <%= SamlTestHelper::IDP_ENTITY_ID %>
+  idp_sso_url: https://idp.acme.test/sso
+  idp_certificates:
+    - <%= SamlTestHelper.certificate_base64 %>
+  idp_metadata_fetched_at: <%= 1.hour.ago.to_fs(:db) %>
+  scim_token_digest: <%= SsoConnection.digest_token("scim_acme_token") %>
+  scim_token_prefix: scim_acme_to
+  scim_token_generated_at: <%= 1.hour.ago.to_fs(:db) %>
+
+globex:
+  organization: globex
+  email_domain: globex.test
+  verified_at: <%= 1.day.ago.to_fs(:db) %>
+  idp_metadata_url: https://idp.globex.test/metadata
+  idp_entity_id: https://idp.globex.test/entity
+  idp_sso_url: https://idp.globex.test/sso
+  idp_certificates:
+    - <%= SamlTestHelper.certificate_base64 %>
+  idp_metadata_fetched_at: <%= 1.hour.ago.to_fs(:db) %>
+  scim_token_digest: <%= SsoConnection.digest_token("scim_globex_token") %>
+  scim_token_prefix: scim_globex_t
+  scim_token_generated_at: <%= 1.hour.ago.to_fs(:db) %>

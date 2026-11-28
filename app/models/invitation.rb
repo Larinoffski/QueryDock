@@ -78,6 +78,6 @@ class Invitation < ApplicationRecord
 
   private
     def not_already_a_member
-      errors.add(:email, :already_member) if organization&.users&.exists?(email_address: email)
+      errors.add(:email, :already_member) if organization&.all_memberships&.joins(:user)&.exists?(users: { email_address: email })
     end
 end

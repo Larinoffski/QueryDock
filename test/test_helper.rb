@@ -21,6 +21,7 @@ require "rails/test_help"
 require_relative "test_helpers/session_test_helper"
 require_relative "test_helpers/api_key_test_helper"
 require_relative "test_helpers/stripe_test_helper"
+require_relative "test_helpers/saml_test_helper"
 require "webmock/minitest"
 
 # No external HTTP in tests. stripe-mock (Stripe API stub) and localhost (system tests) are allowed.
