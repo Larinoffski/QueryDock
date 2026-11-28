@@ -29,3 +29,5 @@ ignore_unused:
   # Built from a plan or a Stripe subscription status.
   - "billings.plans.*"
   - "billings.statuses.*"
+  - "audit_events.actions.*"
+  - "dashboards.search.statuses.*"
