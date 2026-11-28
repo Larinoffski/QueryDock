@@ -67,18 +67,65 @@ class SsoEnforcementTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_url
   end
 
-  test "password reset is refused for members and allowed for owners" do
+  test "password reset looks the same for every address and sends nothing for enforced members" do
     @connection.update!(enforce_sso: true)
 
     assert_no_enqueued_jobs do
       post passwords_path, params: { email_address: @member.email_address }
     end
 
-    assert_redirected_to new_sso_path(email_address: "anna@acme.test")
+    assert_redirected_to new_session_path
+    enforced = [ flash[:notice], response.location ]
+
+    assert_no_enqueued_jobs do
+      post passwords_path, params: { email_address: "ghost@nowhere.test" }
+    end
+
+    assert_equal enforced, [ flash[:notice], response.location ]
 
     assert_enqueued_jobs 1 do
       post passwords_path, params: { email_address: @owner.email_address }
     end
+
+    assert_equal enforced, [ flash[:notice], response.location ]
+  end
+
+  test "sign-up with a password is refused in an enforced domain" do
+    @connection.update!(enforce_sso: true)
+
+    assert_no_difference -> { User.count } do
+      post registration_path, params: { user: { name: "New", email_address: "new@acme.test", password: "password1234", password_confirmation: "password1234" }, organization_name: "NewCo" }
+    end
+
+    assert_redirected_to new_sso_path(email_address: "new@acme.test")
+    assert_equal I18n.t("sso.password_refused"), flash[:alert]
+  end
+
+  test "sign-up works while SSO is not enforced and for other domains" do
+    post registration_path, params: { user: { name: "New", email_address: "new@acme.test", password: "password1234", password_confirmation: "password1234" }, organization_name: "NewCo" }
+
+    assert_response :redirect
+    assert User.exists?(email_address: "new@acme.test")
+  end
+
+  test "accepting an invitation with a new password account is refused in an enforced domain" do
+    @connection.update!(enforce_sso: true)
+    invitation = @organization.invitations.create!(email: "invitee@acme.test", invited_by: users(:alice))
+
+    assert_no_difference -> { User.count } do
+      post registration_path, params: { invitation_token: invitation.token, user: { name: "Invitee", email_address: "other@example.com", password: "password1234", password_confirmation: "password1234" } }
+    end
+
+    assert_redirected_to new_sso_path(email_address: "invitee@acme.test")
+  end
+
+  test "enabling enforcement signs out the domain's non-owner members at once" do
+    member_session = @member.sessions.create!
+    owner_session = @owner.sessions.create!
+    @connection.update!(enforce_sso: true)
+
+    assert_not Session.exists?(member_session.id)
+    assert Session.exists?(owner_session.id)
   end
 
   test "a reset token issued before enforcement cannot set a password afterwards" do

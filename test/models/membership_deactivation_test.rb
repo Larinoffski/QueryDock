@@ -49,4 +49,15 @@ class MembershipDeactivationTest < ActiveSupport::TestCase
 
     assert_not invitation.valid?
   end
+
+  test "accepting an invitation never reactivates a deactivated membership" do
+    membership = memberships(:carol_acme)
+    membership.deactivate!
+    invitation = Invitation.new(organization: organizations(:acme), email: "carol@example.com", invited_by: users(:alice), role: "member")
+    invitation.save!(validate: false)
+
+    assert_raises(Invitation::Deactivated) { invitation.accept!(users(:carol)) }
+    assert_predicate membership.reload, :deactivated?
+    assert_nil invitation.reload.accepted_at
+  end
 end

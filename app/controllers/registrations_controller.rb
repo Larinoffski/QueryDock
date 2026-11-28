@@ -3,6 +3,7 @@ class RegistrationsController < ApplicationController
   rate_limit to: 10, within: 3.minutes, store: RateLimitStore.new(fail_closed: true), only: :create, with: -> { redirect_to new_registration_path, alert: t("registrations.create.throttled") }
   before_action :redirect_signed_in
   before_action :set_invitation
+  before_action :refuse_enforced_domain, only: :create
 
   def new
     @user = User.new(email_address: @invitation&.email)
@@ -25,6 +26,13 @@ class RegistrationsController < ApplicationController
     def user_params
       permitted = params.expect(user: [ :name, :email_address, :password, :password_confirmation ])
       @invitation ? permitted.merge(email_address: @invitation.email) : permitted
+    end
+
+    # Enforce SSO (ADR 0036): nobody opens a password account in a domain whose organization requires
+    # SSO. A new account cannot be an owner of that organization, so there is no exception.
+    def refuse_enforced_domain
+      email = user_params[:email_address]
+      redirect_to new_sso_path(email_address: email), alert: t("sso.password_refused") if SsoConnection.for_email(email)&.enforcing?
     end
 
     def redirect_signed_in

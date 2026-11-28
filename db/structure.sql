@@ -167,7 +167,8 @@ CREATE TABLE public.memberships (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     scim_external_id character varying,
-    deactivated_at timestamp(6) without time zone
+    deactivated_at timestamp(6) without time zone,
+    sso_linked_at timestamp(6) without time zone
 );
 
 
@@ -774,7 +775,7 @@ CREATE INDEX index_sessions_on_user_id ON public.sessions USING btree (user_id);
 -- Name: index_sso_connections_on_email_domain; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_sso_connections_on_email_domain ON public.sso_connections USING btree (email_domain);
+CREATE INDEX index_sso_connections_on_email_domain ON public.sso_connections USING btree (email_domain);
 
 
 --
@@ -789,6 +790,13 @@ CREATE UNIQUE INDEX index_sso_connections_on_organization_id ON public.sso_conne
 --
 
 CREATE UNIQUE INDEX index_sso_connections_on_scim_token_digest ON public.sso_connections USING btree (scim_token_digest);
+
+
+--
+-- Name: index_sso_connections_on_verified_email_domain; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_sso_connections_on_verified_email_domain ON public.sso_connections USING btree (email_domain) WHERE (verified_at IS NOT NULL);
 
 
 --

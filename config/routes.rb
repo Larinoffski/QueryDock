@@ -158,18 +158,27 @@ Rails.application.routes.draw do
   post "sso/:organization_slug/acs", to: "sso/assertions#create", as: :sso_acs
   resource :sso_connection, path: "settings/sso", only: %i[ show update ] do
     post :refresh_metadata
-    post :verify_domain
     post :scim_token
+  end
+
+  # Platform staff (users.admin): SSO domain verification across organizations (ADR 0036).
+  namespace :admin do
+    resources :sso_connections, path: "sso-connections", only: :index do
+      post :verify, on: :member
+    end
   end
 
   # SCIM 2.0, authenticated with the organization's SCIM token (ADR 0037).
   scope "scim/v2", module: "scim/v2", as: :scim do
     get "ServiceProviderConfig", to: "discovery#service_provider_config"
     get "ResourceTypes", to: "discovery#resource_types"
+    get "ResourceTypes/:id", to: "discovery#resource_type"
     get "Schemas", to: "discovery#schemas"
+    get "Schemas/:id", to: "discovery#schema", constraints: { id: /[^\/]+/ }
     resources :users, path: "Users", only: %i[ index show create destroy ]
     patch "Users/:id", to: "users#update"
     put "Users/:id", to: "users#replace"
+    match "*path", to: "discovery#not_found", via: :all
   end
 
   # JSON API, authenticated with API keys (see docs/api.md). Unknown API paths answer with a JSON 404.

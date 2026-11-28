@@ -21,6 +21,17 @@ class CurrentOrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name=organization_id] option[selected]", text: "Globex"
   end
 
+  test "an organization where the membership is deactivated is a 404 and leaves the switcher" do
+    organizations(:globex).all_memberships.find_by!(user: users(:alice)).update!(deactivated_at: Time.current)
+    patch current_organization_path, params: { organization_id: organizations(:globex).id }
+
+    assert_response :not_found
+
+    get members_path
+
+    assert_select "select[name=organization_id] option", text: "Globex", count: 0
+  end
+
   test "an organization the user does not belong to is a 404" do
     patch current_organization_path, params: { organization_id: Organization.create!(name: "Other").id }
 

@@ -2,8 +2,14 @@
   <h1 class="text-2xl font-bold text-gray-900"><%= t(".title") %></h1>
   <p class="mt-1 text-sm text-gray-600"><%= t(".lead") %></p>
 
+  <% owner = Current.membership.owner? %>
+  <% unless owner %>
+    <p role="note" class="mt-4 rounded-md bg-gray-100 p-3 text-sm text-gray-700"><%= t(".owners_only") %></p>
+  <% end %>
+
   <%= form_with model: @connection, url: sso_connection_path, method: :patch, scope: :sso_connection, class: "card mt-6 space-y-5" do |form| %>
     <%= render "shared/errors", record: @connection %>
+    <fieldset <%= "disabled" unless owner %> class="space-y-5">
     <div>
       <%= form.label :email_domain, t(".email_domain"), class: "field-label" %>
       <%= form.text_field :email_domain, required: true, placeholder: "acme.com", autocomplete: "off", class: "field-input" %>
@@ -41,7 +47,8 @@
       <%= form.label :new_member_role, t(".new_member_role"), class: "field-label" %>
       <%= form.select :new_member_role, SsoConnection::ROLES.map { |role| [ t("memberships.roles.#{role}"), role ] }, {}, class: "field-input" %>
     </div>
-    <%= form.submit t(".save"), class: "btn-primary" %>
+    </fieldset>
+    <%= form.submit t(".save"), class: "btn-primary" if owner %>
   <% end %>
 
   <% if @connection.persisted? %>
@@ -53,12 +60,9 @@
       <%= render "sso_connections/copy_field", id: "sp-acs-url", label: t(".sp_acs_url"), value: urls[:acs_url] %>
       <%= render "sso_connections/copy_field", id: "sp-metadata-url", label: t(".sp_metadata_url"), value: urls[:metadata_url] %>
       <div class="flex flex-wrap gap-3">
-        <%= button_to t(".refresh_metadata"), refresh_metadata_sso_connection_path, class: "btn-secondary" %>
+        <%= button_to t(".refresh_metadata"), refresh_metadata_sso_connection_path, class: "btn-secondary" if owner %>
         <% if @connection.ready? %>
           <%= link_to t(".test_sign_in"), new_sso_path(email_address: "user@#{@connection.email_domain}"), class: "btn-secondary", target: "_blank", rel: "noopener" %>
-        <% end %>
-        <% if Current.user.admin? && !@connection.verified? %>
-          <%= button_to t(".verify_domain"), verify_domain_sso_connection_path, class: "btn-primary" %>
         <% end %>
       </div>
       <% unless @connection.verified? %>
@@ -80,7 +84,7 @@
       <% end %>
       <%# A plain form post (no Turbo): the response shows the token once and is never cached. %>
       <%= button_to (@connection.scim_token? ? t(".scim_rotate") : t(".scim_generate")), scim_token_sso_connection_path, class: "btn-secondary", form: { data: { turbo: false } },
-            data: { turbo_confirm: (@connection.scim_token? ? t(".scim_rotate_confirm") : nil) } %>
+            data: { turbo_confirm: (@connection.scim_token? ? t(".scim_rotate_confirm") : nil) } if owner %>
     </section>
   <% end %>
 </main>
