@@ -87,7 +87,7 @@ Types: `checkout.session.completed`, `customer.subscription.created|updated|dele
 
 ### Enterprise SSO and SCIM
 
-SAML 2.0 sign-in (SP-initiated, `ruby-saml`, ADR 0035) and SCIM 2.0 provisioning (ADR 0037), configured per organization on the "Single sign-on" settings page (owners and admins; `/settings/sso`). Email domains are used only after a platform admin verifies them (ADR 0036): the "Verify domain" button for `users.admin`, or `bin/rails sso:verify_domain ORG=<slug>` inside `make sh`; in production this would be a DNS TXT check. With "Require single sign-on" on, password sign-in and password reset are refused for the domain's addresses, except for the organization's owners (break-glass). IdP metadata is fetched by the server; internal hosts are allowed only where `SSO_ALLOW_INTERNAL_METADATA_HOSTS=true` (local and test).
+SAML 2.0 sign-in (SP-initiated, `ruby-saml`, ADR 0035) and SCIM 2.0 provisioning (ADR 0037), configured per organization on the "Single sign-on" settings page (owners and admins; `/settings/sso`). Only organization owners change the settings (admins read them). Email domains are used only after platform staff (`users.admin`) verify them on `/admin/sso-connections`, or with `bin/rails sso:verify_domain ORG=<slug>` inside `make sh` (ADR 0036); changing the domain or the IdP URL needs a new verification; in production this would be a DNS TXT check. With "Require single sign-on" on, password sign-in and password reset are refused for the domain's addresses, except for the organization's owners (break-glass). IdP metadata is fetched by the server; internal hosts are allowed only where `SSO_ALLOW_INTERNAL_METADATA_HOSTS=true` (local and test).
 
 #### SSO locally
 

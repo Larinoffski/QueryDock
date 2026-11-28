@@ -35,9 +35,6 @@ class SsoConnectionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input#sp-acs-url[value=?]", sso_acs_url("acme")
     assert_select "input#scim-base-url[value=?]", "http://www.example.com/scim/v2"
     assert_select "[data-controller=clipboard]", minimum: 4
-    assert_select "form[action=?]", scim_token_sso_connection_path, count: 0
-    assert_select "fieldset[disabled]"
-    assert_select "[role=note]", text: I18n.t("sso_connections.show.owners_only")
   end
 
   test "the page links to a test sign-in and the sidebar links to the page" do
@@ -162,6 +159,15 @@ class SsoConnectionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to sso_connection_path
     assert_equal I18n.t("sso_connections.save_first"), flash[:alert]
+  end
+
+  test "admins see the settings read-only" do
+    sign_in_as @admin
+    get sso_connection_path
+
+    assert_select "form[action=?]", scim_token_sso_connection_path, count: 0
+    assert_select "fieldset[disabled]"
+    assert_select "[role=note]", text: I18n.t("sso_connections.show.owners_only")
   end
 
   test "admins can read the settings but change nothing" do
