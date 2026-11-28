@@ -1,0 +1,23 @@
+# == Schema Information
+#
+# Table name: organizations
+#
+#  id         :bigint           not null, primary key
+#  country    :string(2)
+#  name       :string           not null
+#  slug       :string           not null
+#  created_at :datetime         not null
+#  updated_at :datetime         not null
+#
+# Indexes
+#
+#  index_organizations_on_slug  (slug) UNIQUE
+#
+acme:
+  name: Acme
+  slug: acme
+  country: US
+
+globex:
+  name: Globex
+  slug: globex
