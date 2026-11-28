@@ -35,4 +35,19 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
   end
+
+  test "responses carry a nonce-based content security policy" do
+    get root_path
+
+    policy = response.headers["Content-Security-Policy"]
+    nonce = css_nonce(policy, "script-src")
+
+    assert_match(/default-src 'self'/, policy)
+    assert_select "script[nonce='#{nonce}']"
+  end
+
+  private
+    def css_nonce(policy, directive)
+      policy[/#{directive}[^;]*'nonce-([^']+)'/, 1]
+    end
 end
