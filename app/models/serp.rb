@@ -6,7 +6,7 @@ module Serp
   CACHE_TTL = 1.hour
 
   # Generates, parses and caches the SERP of a Serp::Query. The cache is shared across tenants (the
-  # page is public data, ADR 0027); no_cache regenerates and refreshes the entry.
+  # page is public data, ADR 0026); no_cache regenerates and refreshes the entry.
   # Returns [normalized result, cached].
   def self.search(query)
     unless query.no_cache

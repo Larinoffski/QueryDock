@@ -1,5 +1,5 @@
 # Validated, normalized parameters of one search. Two requests that normalize to the same query
-# share one cached SERP (ADR 0027).
+# share one cached SERP (ADR 0026).
 module Serp
   class Query
     include ActiveModel::Model

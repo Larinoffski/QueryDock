@@ -1,4 +1,4 @@
-# Search usage per organization and calendar month (UTC), counted in Redis (ADR 0026).
+# Search usage per organization and calendar month (UTC), counted in Redis (ADR 0025).
 #
 # Keys: usage:org:<organization id>:<YYYY-MM> and usage:org:<organization id>:key:<api key id>:<YYYY-MM>.
 # Every key carries the organization id and expires after EXPIRY, long enough for the billing flush.
