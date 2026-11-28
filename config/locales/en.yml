@@ -17,5 +17,4 @@ en:
       toggle: Toggle greeting
   layouts:
     application:
-      locale_switcher: Language
       title: QueryDock

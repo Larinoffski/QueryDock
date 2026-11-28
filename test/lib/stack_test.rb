@@ -33,10 +33,10 @@ class StackTest < ActiveSupport::TestCase
 
   test "lograge adds the request id to log lines" do
     options = Rails.application.config.lograge.custom_options.call(
-      Struct.new(:payload).new({ request_id: "abc", params: { "controller" => "x", "action" => "y", "q" => "z" } })
+      Struct.new(:payload).new({ request_id: "abc", path: "/search", params: { "controller" => "x", "action" => "y", "q" => "z" } })
     )
 
-    assert_equal({ request_id: "abc", params: { "q" => "z" } }, options)
+    assert_equal({ request_id: "abc", path: "/search", params: { "q" => "z" } }, options)
   end
 
   test "Pagy is available in controllers" do

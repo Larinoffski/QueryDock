@@ -50,6 +50,8 @@ jobs:
           REDIS_URL: redis://dummy:6379/0
           STRIPE_API_KEY: dummy
           STRIPE_WEBHOOK_SECRET: dummy
+      - run: make check-env
+        if: matrix.env == 'staging'
 
   pr-title:
     if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'

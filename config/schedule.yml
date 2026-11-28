@@ -1,0 +1,5 @@
+# sidekiq-cron schedule, loaded by the Sidekiq server at startup.
+prune_stale_sessions:
+  cron: "17 3 * * *"
+  class: "PruneStaleSessionsJob"
+  queue: default

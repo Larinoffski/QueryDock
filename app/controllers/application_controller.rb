@@ -1,4 +1,7 @@
 class ApplicationController < ActionController::Base
+  include Authentication
+  include OrganizationContext
+  include RoleAuthorization
   include Localizable
   include Pagy::Method
 

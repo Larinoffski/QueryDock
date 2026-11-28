@@ -6,6 +6,7 @@ data:
   read:
     - config/locales/%{locale}.yml
     - config/locales/**/*.%{locale}.yml
+  router: conservative_router
   write:
     - config/locales/%{locale}.yml
 
@@ -21,3 +22,6 @@ ignore_unused:
   # Rails-i18n and Rails own these.
   - "activerecord.*"
   - "activemodel.*"
+  # Built from a variable (a role or locale name).
+  - "memberships.roles.*"
+  - "locales.*"
