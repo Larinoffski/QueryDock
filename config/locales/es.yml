@@ -17,5 +17,4 @@ es:
       toggle: Cambiar saludo
   layouts:
     application:
-      locale_switcher: Idioma
       title: QueryDock

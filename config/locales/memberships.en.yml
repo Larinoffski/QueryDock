@@ -1,0 +1,46 @@
+---
+en:
+  invitation_acceptances:
+    create:
+      joined: You joined %{organization}.
+    invalid:
+      body: This invitation link is invalid, expired or already used.
+      home: Go to the home page
+      title: Invitation not found
+    show:
+      accept: Accept invitation
+      lead: "%{inviter} invited you as %{role}."
+      sign_in: Sign in
+      sign_in_first: Sign up or sign in to accept.
+      sign_up: Sign up
+      signed_in_as: Signed in as %{email}.
+      title: Join %{organization}
+  invitations:
+    create:
+      created: Invitation created. Share the link below.
+    destroy:
+      revoked: Invitation revoked.
+  memberships:
+    destroy:
+      removed: Member removed.
+    index:
+      actions: Actions
+      change_role: Change
+      email: Email
+      invite_hint: No email is sent. Share the invitation link with the person.
+      invite_submit: Create invitation
+      invite_title: Invite someone
+      link_label: 'Invitation link:'
+      name: Name
+      pending_title: Pending invitations
+      remove: Remove
+      remove_confirm: Remove %{name} from the organization?
+      revoke: Revoke
+      role: Role
+      title: Members of %{organization}
+    roles:
+      admin: Admin
+      member: Member
+      owner: Owner
+    update:
+      updated: Role updated.
