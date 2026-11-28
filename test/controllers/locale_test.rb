@@ -48,4 +48,60 @@ class LocaleTest < ActionDispatch::IntegrationTest
     assert_select "nav a", text: "EN"
     assert_select "nav a", text: "ES"
   end
+
+  test "Accept-Language entries with q=0 are ignored" do
+    get root_path, headers: { "Accept-Language" => "es;q=0,en" }
+
+    assert_select "html[lang=en]"
+  end
+
+  test "Accept-Language entries with a malformed q are ignored" do
+    get root_path, headers: { "Accept-Language" => "es;q=abc,en;q=0.1" }
+
+    assert_select "html[lang=en]"
+  end
+
+  test "garbage Accept-Language falls back to English" do
+    get root_path, headers: { "Accept-Language" => ";;;,,q=,*/*;;=" }
+
+    assert_response :success
+    assert_select "html[lang=en]"
+  end
+
+  test "locale array param falls back to English" do
+    get root_path, params: { locale: [ "es" ] }
+
+    assert_select "html[lang=en]"
+  end
+
+  test "locale hash param falls back to English" do
+    get root_path, params: { locale: { k: "v" } }
+
+    assert_select "html[lang=en]"
+  end
+
+  test "locale param is case-insensitive" do
+    get root_path(locale: "ES")
+
+    assert_select "html[lang=es]"
+  end
+
+  test "switcher links carry the locale param when none was given" do
+    get root_path
+
+    assert_select "nav a[href='#{root_path(locale: :es)}']", text: "ES"
+    assert_select "nav a[href='#{root_path(locale: :en)}']", text: "EN"
+  end
+
+  test "negotiated locale varies on Accept-Language" do
+    get root_path, headers: { "Accept-Language" => "es" }
+
+    assert_includes response.headers["Vary"], "Accept-Language"
+  end
+
+  test "locale from params does not vary on Accept-Language" do
+    get root_path(locale: "es")
+
+    assert_not_includes response.headers["Vary"].to_s, "Accept-Language"
+  end
 end
