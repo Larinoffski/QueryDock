@@ -50,4 +50,35 @@ class UsageTest < ActiveSupport::TestCase
     assert_equal 5, results.count(true)
     assert_equal @free.monthly_limit, Usage.count(@free, at: @now)
   end
+
+  test "release uses the month of the reserve, even after midnight, and never creates keys" do
+    last_minute = Time.utc(2026, 11, 30, 23, 59, 59)
+    Usage.reserve(@free, @key, at: last_minute)
+    Usage.release(@free, @key, at: last_minute)
+
+    assert_equal 0, Usage.count(@free, at: last_minute)
+    assert_empty Usage.redis.call("KEYS", "#{Usage.namespace}usage:org:#{@free.id}:*2026-12")
+
+    Usage.release(@free, @key, at: @now + 1.month)
+
+    assert_empty Usage.redis.call("KEYS", "#{Usage.namespace}usage:org:#{@free.id}:*2026-12")
+  end
+
+  test "every counter has an expiry and a release never drops below zero" do
+    Usage.reserve(@free, @key, at: @now)
+    Usage.release(@free, @key, at: @now)
+    Usage.release(@free, @key, at: @now)
+
+    assert_equal 0, Usage.count(@free, at: @now)
+    Usage.redis.call("KEYS", "#{Usage.namespace}usage:org:#{@free.id}:*").each do |key|
+      assert_operator Usage.redis.call("TTL", key), :>, 0, key
+    end
+  end
+
+  test "a refused reserve leaves no keys behind" do
+    Usage.redis.call("SET", Usage.organization_key(@free, @now), @free.monthly_limit)
+    Usage.reserve(@free, @key, at: @now)
+
+    assert_equal [ Usage.organization_key(@free, @now) ], Usage.redis.call("KEYS", "#{Usage.namespace}usage:org:#{@free.id}:*")
+  end
 end

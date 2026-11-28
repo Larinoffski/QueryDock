@@ -56,8 +56,11 @@ db-prepare: ## Create and migrate the database
 seed: ## Load seed data
 	$(RUN) bin/rails db:seed
 
+# Single-quotes a value for the shell inside the recipe.
+shell-quote = '$(subst ','\'',$(1))'
+
 api-key: ## Create an API key: make api-key ORG=<organization slug> [NAME=<key name>] (prints it once)
-	$(RUN) bin/rails api_keys:create ORG=$(ORG) $(if $(NAME),NAME="$(NAME)")
+	$(RUN) bin/rails api_keys:create ORG=$(call shell-quote,$(ORG)) $(if $(NAME),NAME=$(call shell-quote,$(NAME)))
 
 test: ENV = test
 test: ## Run tests in the test stack (database querydock_test)
