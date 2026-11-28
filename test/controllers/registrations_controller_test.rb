@@ -17,7 +17,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
 
     user = User.find_by!(email_address: "eve@example.com")
 
-    assert_redirected_to members_url
+    assert_redirected_to dashboard_url
     assert cookies[:session_id]
     assert_predicate user.memberships.sole, :owner?
     assert_equal %w[organization.created user.signed_up], user.memberships.sole.organization.audit_events.order(:action).pluck(:action)
@@ -40,12 +40,12 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
-  test "signed-in users are sent to the members page" do
+  test "signed-in users are sent to the dashboard" do
     sign_in_as users(:alice)
 
     get new_registration_path
 
-    assert_redirected_to members_path
+    assert_redirected_to dashboard_path
   end
 
   test "sign up with an invitation token joins the invited organization" do
@@ -61,7 +61,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
       post registration_path, params: PARAMS.merge(invitation_token: invitation.token)
     end
 
-    assert_redirected_to members_url
+    assert_redirected_to dashboard_url
 
     assert_equal [ organizations(:acme) ], User.find_by!(email_address: "eve@example.com").organizations.to_a
     assert_includes organizations(:acme).audit_events.pluck(:action), "invitation.accepted"

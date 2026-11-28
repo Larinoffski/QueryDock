@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="<%= I18n.locale %>">
+<html lang="<%= I18n.locale %>" class="h-full bg-gray-50">
   <head>
     <title><%= content_for(:title) || t(".title") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -20,9 +20,13 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="bg-gray-50">
-    <%= render "layouts/nav" %>
-    <div class="mx-auto max-w-5xl px-6 pt-6"><%= render "layouts/flash" %></div>
-    <%= yield %>
+  <body class="h-full">
+    <%= render "layouts/flash" %>
+    <% if authenticated? && Current.organization %>
+      <%= render layout: "layouts/shell" do %><%= yield %><% end %>
+    <% else %>
+      <%= render "layouts/nav" %>
+      <%= yield %>
+    <% end %>
   </body>
 </html>
