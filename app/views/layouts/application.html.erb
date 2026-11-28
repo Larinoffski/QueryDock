@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t(".title") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="QueryDock">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%# Tailwind output, built by tailwindcss-rails into app/assets/builds %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <nav aria-label="<%= t(".locale_switcher") %>" class="mx-auto flex max-w-2xl justify-end gap-3 px-6 pt-6 text-sm">
+      <% I18n.available_locales.each do |locale| %>
+        <%= link_to locale.to_s.upcase, url_for(locale: locale),
+              class: [ "underline", (locale == I18n.locale ? "font-bold text-gray-900" : "text-indigo-600") ],
+              aria: { current: (locale == I18n.locale ? "true" : nil) } %>
+      <% end %>
+    </nav>
+    <%= yield %>
+  </body>
+</html>

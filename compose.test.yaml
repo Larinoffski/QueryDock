@@ -1,2 +1,9 @@
-# Overlay for ENV=test. Test run.
-services: {}
+# Overlay for ENV=test. Test run: `make test` runs one-off app containers against querydock_test.
+# No published ports, no css watcher or worker (Active Job uses the :test adapter).
+services:
+  app:
+    ports: !reset []
+  css:
+    profiles: [disabled]
+  worker:
+    profiles: [disabled]
