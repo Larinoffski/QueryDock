@@ -605,6 +605,13 @@ CREATE UNIQUE INDEX index_api_keys_on_token_digest ON public.api_keys USING btre
 
 
 --
+-- Name: index_api_keys_one_active_playground_per_organization; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_api_keys_one_active_playground_per_organization ON public.api_keys USING btree (organization_id) WHERE ((revoked_at IS NULL) AND (scopes = '{playground}'::character varying[]));
+
+
+--
 -- Name: index_audit_events_on_actor_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -841,6 +848,7 @@ ALTER TABLE ONLY public.api_keys
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261128070000'),
 ('20261128060002'),
 ('20261128060001'),
 ('20261128060000'),

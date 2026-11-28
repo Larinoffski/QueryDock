@@ -112,4 +112,33 @@ class ApiKeyTest < ActiveSupport::TestCase
 
     assert_nil key.reload.created_by_id
   end
+
+  test "the playground key is created once per organization and not audited" do
+    organization = organizations(:acme)
+
+    assert_no_difference -> { AuditEvent.count } do
+      first = ApiKey.playground_for(organization)
+
+      assert_equal first, ApiKey.playground_for(organization)
+      assert_equal [ "playground" ], first.scopes
+    end
+  end
+
+  test "a concurrent first use finds the key that won the race" do
+    organization = organizations(:globex)
+    winner = ApiKey.issue!(organization:, name: ApiKey::PLAYGROUND_NAME, scopes: [ "playground" ], audit: false)
+    lookups = [ nil, winner ]
+
+    with_class_method(ApiKey, :find_playground, ->(_organization) { lookups.shift }) do
+      assert_equal winner, ApiKey.playground_for(organization)
+    end
+  end
+
+  test "the database allows one active playground key per organization" do
+    ApiKey.playground_for(organizations(:acme))
+
+    assert_raises(ActiveRecord::RecordNotUnique) do
+      ApiKey.issue!(organization: organizations(:acme), name: "Second", scopes: [ "playground" ])
+    end
+  end
 end

@@ -15,6 +15,7 @@ class ApiKeysController < ApplicationController
   end
 
   def create
+    response.headers["Cache-Control"] = "no-store" # the answer holds the plaintext key
     @api_key = ApiKey.issue!(organization: Current.organization, name: api_key_params[:name], created_by: Current.user)
     respond_to do |format|
       format.turbo_stream
