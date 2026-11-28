@@ -10,41 +10,24 @@ module Api
       # Per key, then per organization so that many keys do not multiply the throughput. Both count
       # every request, cached or not, no_cache included.
       rate_limit to: Rails.configuration.x.api.rate_limit, within: Rails.configuration.x.api.rate_window,
-        by: -> { Current.api_key.token_digest }, with: :key_rate_limited, store: Rails.cache, name: "key"
+        by: -> { Current.api_key.token_digest }, with: :key_rate_limited, store: RateLimitStore.new, name: "key"
       rate_limit to: Rails.configuration.x.api.org_rate_limit, within: Rails.configuration.x.api.rate_window,
-        by: -> { Current.organization.id }, with: :key_rate_limited, store: Rails.cache, name: "org"
+        by: -> { Current.organization.id }, with: :key_rate_limited, store: RateLimitStore.new, name: "org"
       around_action :record_search
 
       def show
         query = Serp::Query.from_params(params)
         raise Api::Error.new(:invalid_parameter, details: query.errors.full_messages.to_sentence) unless query.valid?
 
-        organization = Current.organization
-        api_key = Current.api_key
-        at = Time.now.utc # one month for reserve and release, even across midnight
-        raise Api::Error.new(:quota_exceeded, plan: organization.effective_plan, limit: organization.monthly_limit) unless Usage.reserve(organization, api_key, at:)
-
-        begin
-          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          result, @cached = Serp.search(query)
-          render json: payload(query, result, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
-          Usage.bill(organization, at:)
-        rescue StandardError
-          Usage.release(organization, api_key, at:)
-          raise
+        Serp::Execution.run(query, organization: Current.organization, api_key: Current.api_key) do |result|
+          @cached = result.cached
+          render json: result.payload
         end
+      rescue Serp::Execution::QuotaExceeded => error
+        raise Api::Error.new(:quota_exceeded, plan: error.plan, limit: error.limit)
       end
 
       private
-        def payload(query, result, seconds)
-          {
-            search_metadata: { id: SecureRandom.uuid, status: "Success", engine: query.engine, created_at: Time.current.iso8601, total_time_taken: seconds.round(3), cached: @cached },
-            search_parameters: query.to_echo,
-            search_information: { total_results: result[:total_results], page: query.page },
-            **result.slice(:organic_results, :ads, :related_questions, :related_searches, :pagination)
-          }
-        end
-
         def key_rate_limited
           rate_limited(Rails.configuration.x.api.rate_window)
         end
@@ -69,21 +52,10 @@ module Api
           log_search(((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round)
         end
 
-        # The log must never turn a served search into a 500: failures are reported and swallowed.
         def log_search(duration_ms)
-          Current.organization.searches.create!(
-            api_key: Current.api_key, engine: logged_value(:engine)&.truncate(32), q: logged_value(:q),
-            params: request.query_parameters.slice(*LOGGED_PARAMS).transform_values { |value| logged_value(value) },
-            status: @error_code&.to_s || "success", http_status: response.status, duration_ms:, cached: @cached || false
-          )
-        rescue StandardError => error
-          Rails.error.report(error, handled: true, severity: :warning, context: { organization_id: Current.organization&.id })
-        end
-
-        # Raw client input, bounded and without NUL bytes (PostgreSQL rejects them).
-        def logged_value(name_or_value)
-          value = name_or_value.is_a?(Symbol) ? request.query_parameters[name_or_value.to_s] : name_or_value
-          value&.to_s&.delete("\0")&.truncate(512)
+          Search.log(Current.organization, api_key: Current.api_key, engine: request.query_parameters["engine"], q: request.query_parameters["q"],
+            params: request.query_parameters.slice(*LOGGED_PARAMS),
+            status: @error_code&.to_s || "success", http_status: response.status, duration_ms:, cached: @cached || false)
         end
     end
   end

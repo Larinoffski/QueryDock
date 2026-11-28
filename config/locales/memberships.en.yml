@@ -32,6 +32,8 @@ en:
     index:
       actions: Actions
       change_role: Change
+      copied: Copied!
+      copy: Copy link
       email: Email
       invite_hint: No email is sent. Share the invitation link with the person.
       invite_submit: Create invitation

@@ -16,15 +16,21 @@ es:
       free: Gratis
       pro: Pro
     show:
+      canceled: Tu suscripción ha terminado. La organización está en el plan gratuito
+        y su límite estricto.
       checkout_cancelled: Se canceló el pago. No se ha cobrado nada.
       checkout_success: "¡Gracias! Tu suscripción se está activando, puede tardar
         unos segundos. Recarga la página para ver el nuevo plan."
       free_hint: El plan gratuito incluye %{limit} búsquedas al mes. Al superar el
         límite, las búsquedas se rechazan hasta el mes siguiente.
+      limit_reached: 'Se alcanzó el límite gratuito: las búsquedas se rechazan hasta
+        el mes siguiente. Mejora el plan para continuar.'
       manage: Gestionar facturación
       no_subscription: Sin suscripción
       none: "-"
       overage: "%{count} búsquedas por encima de lo incluido se facturan como consumo."
+      overage_estimate: Se facturan a la tarifa de consumo de tu plan y aparecen en
+        la próxima factura.
       owners_only: Solo los propietarios y administradores pueden cambiar el plan.
       past_due: El último pago falló. Los límites Pro se mantienen hasta el %{date};
         actualiza el método de pago antes de esa fecha.
@@ -32,6 +38,9 @@ es:
       plan: Plan
       pro_hint: El plan Pro incluye %{included} búsquedas al mes. Las búsquedas adicionales
         se facturan como consumo.
+      remaining:
+        one: Queda 1 búsqueda este mes.
+        other: Quedan %{count} búsquedas este mes.
       status: Estado de la suscripción
       title: Facturación de %{organization}
       upgrade: Pasar a Pro
