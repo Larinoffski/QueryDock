@@ -3,8 +3,18 @@
 # enqueues; the work happens in ProcessStripeEventJob, so the answer is fast and a retry by Stripe
 # is harmless. ActionController::API: no browser checks, no CSRF, no cookies.
 class StripeWebhooksController < ActionController::API
+  # Stripe's events are a few KB; anything much larger is not from Stripe.
+  MAX_BODY_BYTES = 1.megabyte
+
+  rate_limit to: Rails.configuration.x.billing.webhook_rate_limit, within: 1.minute, by: -> { request.remote_ip },
+    store: Rails.cache, with: -> { head :too_many_requests }
+
   def create
+    return head :content_too_large if request.content_length.to_i > MAX_BODY_BYTES
+
     payload = request.raw_post
+    return head :content_too_large if payload.bytesize > MAX_BODY_BYTES
+
     event = Stripe::Webhook.construct_event(
       payload, request.headers["Stripe-Signature"], ENV.fetch("STRIPE_WEBHOOK_SECRET"),
       tolerance: Rails.configuration.x.billing.webhook_tolerance
@@ -17,7 +27,7 @@ class StripeWebhooksController < ActionController::API
       ProcessStripeEventJob.perform_later(stripe_event) if stripe_event.stalled?
     end
     head :ok
-  rescue JSON::ParserError, Stripe::SignatureVerificationError
+  rescue JSON::ParserError, Stripe::SignatureVerificationError, KeyError
     head :bad_request
   end
 end

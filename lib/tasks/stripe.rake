@@ -7,7 +7,7 @@ namespace :stripe do
 
     simulator = begin
       StripeEventSimulator.new(organization, type, status: ENV["STATUS"].presence)
-    rescue ArgumentError => e
+    rescue ArgumentError, StripeEventSimulator::Refused => e
       abort e.message
     end
     response = simulator.deliver(url: ENV.fetch("URL", "http://app:3000/stripe/webhooks"))
