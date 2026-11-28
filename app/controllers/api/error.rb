@@ -1,5 +1,5 @@
 # An API error: a stable English code for machines and a message translated for the request's
-# locale (ADR 0028). Raised anywhere in an API request and rendered by Api::BaseController.
+# locale (ADR 0027). Raised anywhere in an API request and rendered by Api::BaseController.
 module Api
   class Error < StandardError
     STATUSES = {
