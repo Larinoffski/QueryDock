@@ -18,6 +18,7 @@
 class User < ApplicationRecord
   has_secure_password
   has_many :sessions, dependent: :destroy
+
   has_many :memberships, dependent: :destroy
   has_many :organizations, through: :memberships
 
@@ -30,6 +31,15 @@ class User < ApplicationRecord
   validates :email_address, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :password, length: { minimum: 12 }, allow_nil: true
   validates :locale, inclusion: { in: ->(_) { I18n.available_locales.map(&:to_s) } }, allow_nil: true
+
+  # Closes the user's open Action Cable connections (live pages). They reconnect only with a valid
+  # session cookie and subscribe only to organizations they still belong to. Called when a session
+  # ends and when a membership is removed.
+  def disconnect_cable_connections
+    ActionCable.server.remote_connections.where(current_user: self).disconnect
+  rescue StandardError => error
+    Rails.error.report(error, handled: true, severity: :warning, context: { user_id: id })
+  end
 
   attr_accessor :organization_name, :registered_organization
 

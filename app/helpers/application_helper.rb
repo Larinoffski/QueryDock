@@ -27,6 +27,14 @@ module ApplicationHelper
     end
   end
 
+  # Subscribes the page to the organization's live stream for the signed-in member's role
+  # (see OrganizationStreamChannel).
+  def organization_stream_from(organization, topic)
+    role = Current.membership.admin_or_owner? ? "admin" : "member"
+    tag.turbo_cable_stream_source(channel: "OrganizationStreamChannel",
+      "signed-stream-name": OrganizationStreamChannel.signed_name(organization, topic, I18n.locale, role:))
+  end
+
   # Horizontal progress bar drawn as SVG (the CSP forbids inline style attributes).
   def progress_bar(value, max, label:)
     percent = max.to_i.positive? ? [ (value.to_f * 100 / max).round, 100 ].min : 0
