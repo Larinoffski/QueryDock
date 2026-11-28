@@ -11,9 +11,10 @@ class AccountsTest < ApplicationSystemTestCase
     click_button "Sign up"
 
     assert_text "Welcome to QueryDock."
-    assert_selector "h1", text: "Members of Eve Inc"
-    assert_text "eve@example.com"
+    assert_selector "h1", text: "Dashboard"
+    assert_text "Usage and activity of Eve Inc"
 
+    click_button "Open user menu"
     click_button "Sign out"
 
     assert_selector "h1", text: "Sign in"
@@ -22,7 +23,8 @@ class AccountsTest < ApplicationSystemTestCase
     fill_in "Password", with: "password1234"
     click_button "Sign in"
 
-    assert_selector "h1", text: "Members of Eve Inc"
+    assert_selector "h1", text: "Dashboard"
+    assert_text "Eve Inc"
   end
 
   test "an owner invites someone who signs up from the link and joins the organization" do
@@ -32,6 +34,7 @@ class AccountsTest < ApplicationSystemTestCase
     click_button "Create invitation"
 
     link = find("code").text
+    click_button "Open user menu"
     click_button "Sign out"
 
     visit link
@@ -42,6 +45,9 @@ class AccountsTest < ApplicationSystemTestCase
     fill_in "Password", with: "password1234", match: :prefer_exact
     fill_in "Password confirmation", with: "password1234"
     click_button "Sign up"
+
+    assert_selector "h1", text: "Dashboard"
+    visit members_path
 
     assert_selector "h1", text: "Members of Acme"
     assert_text "newbie@example.com"
@@ -61,7 +67,7 @@ class AccountsTest < ApplicationSystemTestCase
 
     select "Globex", from: "Organization"
 
-    assert_selector "h1", text: "Members of Globex"
+    assert_text "Usage and activity of Globex"
   end
 
   test "language preference from settings translates the app" do
@@ -81,6 +87,6 @@ class AccountsTest < ApplicationSystemTestCase
       fill_in "Password", with: SessionTestHelper::PASSWORD
       click_button "Sign in"
 
-      assert_selector "h1", text: "Members of"
+      assert_selector "h1", text: "Dashboard"
     end
 end
