@@ -17,7 +17,8 @@ class Organization < ApplicationRecord
   has_many :memberships, dependent: :delete_all
   has_many :users, through: :memberships
   has_many :invitations, dependent: :delete_all
-  has_many :audit_events, dependent: :delete_all
+  # Audit history is append-only and outlives the organization: the foreign key nulls organization_id.
+  has_many :audit_events
 
   normalizes :name, with: ->(n) { n.strip }
   normalizes :country, with: ->(c) { c.presence&.strip&.upcase }

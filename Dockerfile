@@ -28,6 +28,15 @@ RUN bundle install && \
 
 # Development: gems are baked into the image, the code is bind-mounted over /rails by compose.
 FROM build AS dev
+# PostgreSQL 18 client from the PGDG repository: Debian ships 17, and pg_dump (db/structure.sql)
+# refuses to dump a newer server.
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y gnupg && \
+    curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/pgdg.gpg && \
+    echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main" > /etc/apt/sources.list.d/pgdg.list && \
+    apt-get update -qq && \
+    apt-get install --no-install-recommends -y postgresql-client-18 && \
+    rm -rf /var/lib/apt/lists /var/cache/apt/archives
 # Chromium and its driver for system tests (headless, in the container).
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y chromium chromium-driver && \

@@ -24,7 +24,7 @@ require "test_helper"
 # Foreign Keys
 #
 #  fk_rails_...  (actor_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (organization_id => organizations.id) ON DELETE => cascade
+#  fk_rails_...  (organization_id => organizations.id) ON DELETE => nullify
 #
 class AuditEventTest < ActiveSupport::TestCase
   test "record takes organization, actor and origin from Current" do
@@ -60,5 +60,34 @@ class AuditEventTest < ActiveSupport::TestCase
 
   test "requires an action" do
     assert_not AuditEvent.new.valid?
+  end
+
+  test "the database refuses update_all and delete_all" do
+    AuditEvent.record("user.signed_in")
+
+    assert_raises(ActiveRecord::StatementInvalid) { AuditEvent.transaction(requires_new: true) { AuditEvent.update_all(action: "x") } }
+    assert_raises(ActiveRecord::StatementInvalid) { AuditEvent.transaction(requires_new: true) { AuditEvent.delete_all } }
+    assert_raises(ActiveRecord::StatementInvalid) { AuditEvent.transaction(requires_new: true) { AuditEvent.update_all(metadata: { a: 1 }) } }
+    assert_operator AuditEvent.count, :>=, 1
+  end
+
+  test "deleting an organization keeps its events with the reference nulled" do
+    organization = Organization.create!(name: "Doomed")
+    event = AuditEvent.record("organization.created", subject: organization, organization: organization, actor: users(:alice))
+
+    organization.destroy!
+
+    assert_nil event.reload.organization_id
+    assert_equal "organization.created", event.action
+    assert_equal users(:alice), event.actor
+  end
+
+  test "deleting the actor keeps the event" do
+    user = User.create!(name: "Temp", email_address: "temp@example.com", password: "password1234")
+    event = AuditEvent.record("user.signed_in", subject: user, organization: nil, actor: user)
+
+    user.destroy!
+
+    assert_nil event.reload.actor_id
   end
 end
