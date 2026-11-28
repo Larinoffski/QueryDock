@@ -37,30 +37,58 @@ class DashboardRefreshJobTest < ActiveJob::TestCase
     end
   end
 
-  test "broadcasts the dashboard of the organization in every locale and nowhere else" do
-    log_search(organizations(:acme))
-    acme = organizations(:acme)
-
-    assert_broadcasts "#{acme.to_gid_param}:dashboard:en", 1 do
-      assert_broadcasts "#{acme.to_gid_param}:dashboard:es", 1 do
-        assert_broadcasts "#{organizations(:globex).to_gid_param}:dashboard:en", 0 do
-          DashboardRefreshJob.perform_now(acme.id)
-        end
-      end
+  test "a second throttled enqueue within the window enqueues nothing" do
+    assert_enqueued_jobs 1, only: DashboardRefreshJob do
+      DashboardRefreshJob.enqueue_throttled(organizations(:acme).id)
+      DashboardRefreshJob.enqueue_throttled(organizations(:acme).id)
     end
   end
 
-  test "the Spanish stream is rendered in Spanish and carries the current counters" do
-    log_search(organizations(:acme))
+  test "the job frees the window first, so the next search schedules the next refresh" do
     acme = organizations(:acme)
+    DashboardRefreshJob.enqueue_throttled(acme.id)
+
     DashboardRefreshJob.perform_now(acme.id)
 
-    es = broadcasts("#{acme.to_gid_param}:dashboard:es").last
-    en = broadcasts("#{acme.to_gid_param}:dashboard:en").last
+    assert_equal 0, Usage.redis.call("EXISTS", DashboardRefreshJob.lock_key(acme.id))
+    assert_enqueued_jobs 1, only: DashboardRefreshJob do
+      DashboardRefreshJob.enqueue_throttled(acme.id)
+    end
+  end
 
-    assert_match "Búsquedas este mes", es
-    assert_match "Searches this month", en
-    assert_match "dashboard_live", en
+  test "a failed enqueue frees the window" do
+    acme = organizations(:acme)
+
+    with_class_method(DashboardRefreshJob, :set, ->(*) { raise "queue down" }) do
+      DashboardRefreshJob.enqueue_throttled(acme.id)
+    end
+
+    assert_equal 0, Usage.redis.call("EXISTS", DashboardRefreshJob.lock_key(acme.id))
+  end
+
+  test "broadcasts the dashboard of the organization per locale and role, nowhere else" do
+    acme = organizations(:acme)
+    streams = %w[en es].product(%w[admin member]).map { |locale, role| OrganizationStreamChannel.stream_name(acme, :dashboard, locale, role) }
+
+    streams.each { |stream| assert_broadcasts(stream, 0) }
+    DashboardRefreshJob.perform_now(acme.id)
+
+    streams.each { |stream| assert_broadcasts(stream, 1) }
+    assert_broadcasts OrganizationStreamChannel.stream_name(organizations(:globex), :dashboard, "en", "admin"), 0
+  end
+
+  test "each stream is rendered in its language and for its role" do
+    acme = organizations(:acme)
+    acme.update!(plan: "free")
+    Usage.redis.call("SET", Usage.organization_key(acme, Time.now.utc), 100)
+    DashboardRefreshJob.perform_now(acme.id)
+    stream = ->(locale, role) { broadcasts(OrganizationStreamChannel.stream_name(acme, :dashboard, locale, role)).last }
+
+    assert_match "Búsquedas este mes", stream.call("es", "admin")
+    assert_match "Searches this month", stream.call("en", "member")
+    assert_match "dashboard_live", stream.call("en", "member")
+    assert_match "/billing", stream.call("en", "admin")
+    assert_no_match "/billing", stream.call("en", "member")
   end
 
   test "a vanished organization is ignored" do

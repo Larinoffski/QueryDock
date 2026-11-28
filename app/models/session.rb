@@ -23,6 +23,9 @@ class Session < ApplicationRecord
 
   belongs_to :user
 
+  # Signing out, a password reset or an expired session also ends the live connections of the user.
+  after_destroy_commit { user.disconnect_cable_connections }
+
   scope :active, -> { where(updated_at: IDLE_TIMEOUT.ago..) }
   scope :stale, -> { where(updated_at: ...IDLE_TIMEOUT.ago) }
 

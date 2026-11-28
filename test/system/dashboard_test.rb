@@ -40,7 +40,8 @@ class DashboardTest < ApplicationSystemTestCase
 
     assert_selector "#usage-count", text: "1 of 100 this month"
 
-    sleep DashboardRefreshJob::THROTTLE.to_f + 0.2 # a search inside the same window would be coalesced
+    # A search inside the same window would be coalesced: open the window.
+    Usage.redis.call("DEL", DashboardRefreshJob.lock_key(organizations(:acme).id))
     api_search "second query"
 
     assert_selector "#usage-count", text: "2 of 100 this month"

@@ -17,7 +17,7 @@
           <% if usage > limit && !organization.hard_cap? %>
             <%= t("dashboards.live.overage", count: number_with_delimiter(usage - limit)) %>
           <% elsif usage >= limit %>
-            <%= t("dashboards.live.limit_reached") %> <%= link_to t("dashboards.live.upgrade"), billing_path, class: "link" %>
+            <%= t("dashboards.live.limit_reached") %> <%= link_to t("dashboards.live.upgrade"), billing_path, class: "link" if can_upgrade %>
           <% else %>
             <%= t("dashboards.live.remaining", count: number_with_delimiter(limit - usage)) %>
           <% end %>
