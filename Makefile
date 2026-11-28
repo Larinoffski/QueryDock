@@ -17,7 +17,7 @@ COMPOSE = env $(addprefix -u ,$(ENV_FILE_KEYS)) docker compose -f compose.yaml -
 RUN = $(COMPOSE) run --rm app
 
 .DEFAULT_GOAL := help
-.PHONY: help check-env config build up down ps logs sh console db-prepare seed test lint lint-staged fmt annotate hooks
+.PHONY: help check-env config build up down ps logs sh console db-prepare seed api-key test lint lint-staged fmt annotate hooks
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -55,6 +55,9 @@ db-prepare: ## Create and migrate the database
 
 seed: ## Load seed data
 	$(RUN) bin/rails db:seed
+
+api-key: ## Create an API key: make api-key ORG=<organization slug> [NAME=<key name>] (prints it once)
+	$(RUN) bin/rails api_keys:create ORG=$(ORG) $(if $(NAME),NAME="$(NAME)")
 
 test: ENV = test
 test: ## Run tests in the test stack (database querydock_test)
