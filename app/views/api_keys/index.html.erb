@@ -1,0 +1,45 @@
+<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8" data-controller="dialog">
+  <div class="sm:flex sm:items-end sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900"><%= t(".title") %></h1>
+      <p class="mt-1 text-sm text-gray-600"><%= t(".lead") %></p>
+    </div>
+    <% if Current.membership.admin_or_owner? %>
+      <%= link_to t(".create"), new_api_key_path, class: "btn-primary mt-4 sm:mt-0",
+            data: { turbo_frame: "new_api_key", action: "dialog#open" } %>
+    <% end %>
+  </div>
+
+  <% unless Current.membership.admin_or_owner? %>
+    <p class="mt-4 rounded-md bg-gray-100 px-4 py-3 text-sm text-gray-700"><%= t(".read_only") %></p>
+  <% end %>
+
+  <div class="card mt-6 overflow-x-auto p-0">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="text-left font-semibold text-gray-900">
+        <tr>
+          <th scope="col" class="px-6 py-3"><%= t(".name") %></th>
+          <th scope="col" class="px-3 py-3"><%= t(".prefix") %></th>
+          <th scope="col" class="px-3 py-3"><%= t(".scopes") %></th>
+          <th scope="col" class="px-3 py-3"><%= t(".created_by") %></th>
+          <th scope="col" class="px-3 py-3"><%= t(".last_used") %></th>
+          <th scope="col" class="px-3 py-3"><%= t(".status") %></th>
+          <th scope="col" class="px-6 py-3"><span class="sr-only"><%= t(".actions") %></span></th>
+        </tr>
+      </thead>
+      <tbody id="api_keys" class="divide-y divide-gray-100">
+        <%= render partial: "api_keys/api_key", collection: @api_keys %>
+        <% if @api_keys.empty? %>
+          <tr id="api_keys_empty"><td colspan="7" class="px-6 py-8 text-center text-gray-500"><%= t(".empty") %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <dialog data-dialog-target="dialog" data-action="close->dialog#reset click->dialog#backdrop"
+          aria-labelledby="new-api-key-title" class="m-auto w-full max-w-lg rounded-lg p-0 shadow-xl backdrop:bg-gray-900/50">
+    <div class="p-6">
+      <%= turbo_frame_tag "new_api_key", data: { dialog_target: "frame" } %>
+    </div>
+  </dialog>
+</main>
