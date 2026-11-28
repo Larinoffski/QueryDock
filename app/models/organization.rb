@@ -2,21 +2,30 @@
 #
 # Table name: organizations
 #
-#  id         :bigint           not null, primary key
-#  country    :string(2)
-#  name       :string           not null
-#  plan       :string           default("free"), not null
-#  slug       :string           not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
+#  id                     :bigint           not null, primary key
+#  billing_synced_at      :datetime
+#  country                :string(2)
+#  current_period_end     :datetime
+#  name                   :string           not null
+#  past_due_since         :datetime
+#  plan                   :string           default("free"), not null
+#  slug                   :string           not null
+#  subscription_status    :string
+#  created_at             :datetime         not null
+#  updated_at             :datetime         not null
+#  stripe_customer_id     :string
+#  stripe_subscription_id :string
 #
 # Indexes
 #
-#  index_organizations_on_slug  (slug) UNIQUE
+#  index_organizations_on_slug                (slug) UNIQUE
+#  index_organizations_on_stripe_customer_id  (stripe_customer_id) UNIQUE
 #
 class Organization < ApplicationRecord
+  include Billable
+
   # Monthly search limits per plan, in one place. A hard cap refuses searches over the limit;
-  # otherwise the limit is the included amount and the overage is billed.
+  # otherwise the limit is the included amount and the overage is billed through Stripe (ADR 0031).
   PLANS = {
     "free" => { monthly_limit: 100, hard_cap: true },
     "pro" => { monthly_limit: 5_000, hard_cap: false }
@@ -42,9 +51,10 @@ class Organization < ApplicationRecord
   # ISO 3166-1 alpha-2: two uppercase letters. The full code list is not checked.
   validates :country, length: { is: 2 }, format: { with: /\A[A-Z]{2}\z/ }, allow_nil: true
 
-  def monthly_limit = PLANS.fetch(plan)[:monthly_limit]
+  # Limits follow the effective plan: a canceled or long past due subscription is back to the free limits.
+  def monthly_limit = PLANS.fetch(effective_plan)[:monthly_limit]
 
-  def hard_cap? = PLANS.fetch(plan)[:hard_cap]
+  def hard_cap? = PLANS.fetch(effective_plan)[:hard_cap]
 
   private
     def generate_slug
