@@ -19,7 +19,8 @@ class User < ApplicationRecord
   has_secure_password
   has_many :sessions, dependent: :destroy
 
-  has_many :memberships, dependent: :destroy
+  has_many :memberships, -> { active }, dependent: :destroy
+  has_many :all_memberships, class_name: "Membership", dependent: :destroy
   has_many :organizations, through: :memberships
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
@@ -47,6 +48,15 @@ class User < ApplicationRecord
 
   # A user who is the only owner of an organization cannot be deleted: the organization would be orphaned.
   before_destroy :ensure_not_sole_owner, prepend: true
+
+  # Enforce SSO (ADR 0036): when the organization that verified this email's domain requires SSO,
+  # passwords are refused, except for that organization's owners (break-glass when the IdP is down).
+  def password_sign_in_allowed?
+    connection = SsoConnection.for_email(email_address)
+    return true unless connection&.enforcing?
+
+    memberships.owner.exists?(organization_id: connection.organization_id)
+  end
 
   # The user's first organization, used to file user-level audit events.
   def default_organization
