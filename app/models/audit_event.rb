@@ -23,7 +23,7 @@
 # Foreign Keys
 #
 #  fk_rails_...  (actor_id => users.id) ON DELETE => nullify
-#  fk_rails_...  (organization_id => organizations.id) ON DELETE => cascade
+#  fk_rails_...  (organization_id => organizations.id) ON DELETE => nullify
 #
 class AuditEvent < ApplicationRecord
   belongs_to :organization, optional: true
