@@ -52,6 +52,8 @@ class SsoConnection < ApplicationRecord
 
   validates :email_domain, presence: true, uniqueness: true, format: { with: DOMAIN_FORMAT }, length: { maximum: 253 }
   validates :idp_metadata_url, presence: true, length: { maximum: 2048 }
+  validates :organization_id, uniqueness: true
+  validates :scim_token_digest, uniqueness: true, allow_nil: true
   validates :new_member_role, inclusion: { in: ROLES }
   validate :metadata_url_is_http
   validate :enforcement_needs_a_working_connection

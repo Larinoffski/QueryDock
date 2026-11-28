@@ -3,10 +3,10 @@ en:
   activerecord:
     attributes:
       sso_connection:
-        new_member_role: Default role
         email_domain: Email domain
         enforce_sso: Enforce SSO
         idp_metadata_url: IdP metadata URL
+        new_member_role: Default role
     errors:
       models:
         sso_connection:
@@ -53,7 +53,8 @@ en:
         unavailable: Single sign-on is not set up for this email address.
       new:
         email_address: Work email address
-        lead: Enter your work email address. We send you to your organization's identity provider.
+        lead: Enter your work email address. We send you to your organization's identity
+          provider.
         password_sign_in: Sign in with a password instead
         submit: Continue
         title: Sign in with SSO
@@ -64,25 +65,33 @@ en:
     metadata_refreshed: IdP metadata refreshed.
     save_first: Save the connection first.
     show:
-      new_member_role: Role of new members
-      domain_hint: Only people with an address in this domain sign in through this connection. A platform admin verifies the domain before it works.
+      domain_hint: Only people with an address in this domain sign in through this
+        connection. A platform admin verifies the domain before it works.
       email_domain: Email domain
-      enforce_hint: Password sign-in and password reset are refused for addresses in the domain. Organization owners keep the password as break-glass access.
+      enforce_hint: Password sign-in and password reset are refused for addresses
+        in the domain. Organization owners keep the password as break-glass access.
       enforce_sso: Require single sign-on
-      idp_missing: The IdP metadata is not loaded yet. Check the URL and refresh the metadata.
+      idp_missing: The IdP metadata is not loaded yet. Check the URL and refresh the
+        metadata.
       idp_setup: Identity provider setup
-      idp_setup_hint: Enter these values in your identity provider (Okta, Microsoft Entra ID, Google Workspace), or import the metadata URL.
-      idp_status: 'IdP %{entity_id}: %{certificates} signing certificate(s), metadata fetched %{fetched}.'
+      idp_setup_hint: Enter these values in your identity provider (Okta, Microsoft
+        Entra ID, Google Workspace), or import the metadata URL.
+      idp_status: 'IdP %{entity_id}: %{certificates} signing certificate(s), metadata
+        fetched %{fetched}.'
       jit_enabled: Create members at first sign-in (JIT)
-      jit_hint: A person with an address in the domain who signs in through the IdP is added to this organization with the role below.
-      lead: Let your members sign in with your identity provider (SAML 2.0) and keep them in sync with SCIM.
+      jit_hint: A person with an address in the domain who signs in through the IdP
+        is added to this organization with the role below.
+      lead: Let your members sign in with your identity provider (SAML 2.0) and keep
+        them in sync with SCIM.
       metadata_url: IdP metadata URL
+      new_member_role: Role of new members
       refresh_metadata: Refresh metadata
       save: Save
       scim: SCIM provisioning
       scim_base_url: SCIM base URL
       scim_generate: Generate SCIM token
-      scim_hint: Your identity provider creates, updates and deactivates members through SCIM. Use this base URL and a bearer token.
+      scim_hint: Your identity provider creates, updates and deactivates members through
+        SCIM. Use this base URL and a bearer token.
       scim_rotate: Rotate SCIM token
       scim_rotate_confirm: The current token stops working at once. Continue?
       scim_token: SCIM token
@@ -94,7 +103,8 @@ en:
       test_sign_in: Test sign-in
       title: Single sign-on
       unverified: Domain not verified
-      verification_hint: A platform admin has to verify the domain before sign-in works (in production this is a DNS TXT check).
+      verification_hint: A platform admin has to verify the domain before sign-in
+        works (in production this is a DNS TXT check).
       verified: Domain verified
       verify_domain: Verify domain (platform admin)
     update:
