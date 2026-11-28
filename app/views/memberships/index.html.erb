@@ -1,4 +1,4 @@
-<main class="mx-auto max-w-5xl px-6 py-8">
+<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
   <h1 class="text-2xl font-bold text-gray-900"><%= t(".title", organization: Current.organization.name) %></h1>
 
   <div class="card mt-6 overflow-x-auto p-0">
@@ -63,13 +63,17 @@
         <h3 class="mt-8 text-sm font-semibold text-gray-900"><%= t(".pending_title") %></h3>
         <ul class="mt-3 space-y-3">
           <% @invitations.each do |invitation| %>
-            <li id="<%= dom_id(invitation) %>" class="card flex flex-wrap items-center justify-between gap-3 text-sm">
+            <li id="<%= dom_id(invitation) %>" class="card flex flex-wrap items-center justify-between gap-3 text-sm"
+                data-controller="clipboard" data-clipboard-copied-value="<%= t(".copied") %>">
               <div class="min-w-0">
                 <p class="font-medium text-gray-900"><%= invitation.email %> <span class="text-gray-500">(<%= t("memberships.roles.#{invitation.role}") %>)</span></p>
                 <p class="mt-1 break-all text-gray-600"><%= t(".link_label") %>
-                  <code class="select-all"><%= invitation_acceptance_url(invitation.token) %></code></p>
+                  <code class="select-all" data-clipboard-target="source"><%= invitation_acceptance_url(invitation.token) %></code></p>
               </div>
-              <%= button_to t(".revoke"), invitation_path(invitation), method: :delete, class: "btn-danger" %>
+              <div class="flex gap-2">
+                <button type="button" data-action="clipboard#copy" class="btn-secondary"><span data-clipboard-target="label"><%= t(".copy") %></span></button>
+                <%= button_to t(".revoke"), invitation_path(invitation), method: :delete, class: "btn-danger" %>
+              </div>
             </li>
           <% end %>
         </ul>

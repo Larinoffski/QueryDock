@@ -55,6 +55,10 @@ The stack must be restarted (`make up`) after pulling changes that add environme
 
 Search log retention: each request is stored as a `Search` row (including the raw `q`) and deleted after `SEARCH_LOG_RETENTION_DAYS` days (default 30) by `PruneSearchesJob`, scheduled daily with sidekiq-cron (ADR 0028). Request logs carry the length of `q`, never its text. Prefer the `Authorization` header to the `api_key` parameter, see [docs/api.md](docs/api.md).
 
+### Dashboard
+
+After sign-in the landing page is the dashboard (`/dashboard`) inside an app shell (sidebar, organization switcher, language switcher, user menu). It shows the month's searches against the plan limit, today's searches, a 14-day chart and the latest requests, and updates live over Turbo Streams (Action Cable on Redis, one signed stream per organization and language, throttled to one refresh a second, ADR 0033). Other pages: API keys (`/api-keys`: create in a modal, the key is shown once with a copy button, revoke with confirmation; owners and admins only for changes), Playground (`/playground`: runs a search through the same pipeline as the API and is billed like it, ADR 0034), Usage & billing (`/billing`), Audit log (`/audit-log`, owners and admins: filters and pagination) and Members. Try it with `make seed` and `demo@example.com`: send searches with the demo key (see "Search API") and watch the dashboard counter move. The stack must be restarted (`make up`) after pulling: the worker runs the refresh job.
+
 ### Billing
 
 How the integration works, the API version, stripe-mock and the switch to a real Stripe account: [docs/stripe.md](docs/stripe.md).
