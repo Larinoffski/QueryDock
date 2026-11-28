@@ -1,0 +1,17 @@
+<%# Live updates: the signed stream name is scoped to this organization and locale (ADR 0033). %>
+<%= turbo_stream_from @organization, :dashboard, I18n.locale %>
+
+<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+  <div class="sm:flex sm:items-end sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900"><%= t(".title") %></h1>
+      <p class="mt-1 text-sm text-gray-600"><%= t(".subtitle", organization: @organization.name) %></p>
+    </div>
+    <div class="mt-4 flex gap-3 sm:mt-0">
+      <%= link_to t(".try_playground"), playground_path, class: "btn-secondary" %>
+      <%= link_to t(".manage_keys"), api_keys_path, class: "btn-primary" %>
+    </div>
+  </div>
+
+  <%= render "dashboards/live", organization: @organization, usage: @usage %>
+</main>
