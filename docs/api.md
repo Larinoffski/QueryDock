@@ -17,7 +17,7 @@ Only a SHA-256 digest of the key is stored, so a lost key cannot be recovered, o
 
 ## Authentication
 
-Send the key as a bearer token (preferred) or as the `api_key` query parameter. The parameter is filtered from the logs, but URLs end up in more places than headers do.
+Send the key as a bearer token: this is the preferred transport. The `api_key` query parameter is supported for compatibility with clients that cannot set headers, but URLs leak: proxy and load balancer access logs, browser history and the `Referer` header can all contain the key (the app itself filters it from its logs). Prefer the header, serve the API over TLS only and set HSTS at the edge.
 
 ```sh
 curl -H "Authorization: Bearer $KEY" "http://localhost:3100/api/v1/search?engine=google&q=coffee+beans"
@@ -29,11 +29,11 @@ curl "http://localhost:3100/api/v1/search?engine=bing&q=coffee+beans&api_key=$KE
 | Parameter | Required | Description |
 |---|---|---|
 | `engine` | yes | `google` or `bing` |
-| `q` | yes | Query, up to 256 characters |
-| `page` | no | 1 to 10, default 1 (ten organic results per page) |
-| `country` | no | ISO 3166-1 alpha-2 code, default `us`; changes the domains of the results |
+| `q` | yes | Query, up to 256 characters, no control characters |
+| `page` | no | Integer 1 to 10, default 1 (ten organic results per page); `1abc` or `2.7` are rejected |
+| `country` | no | ISO 3166-1 alpha-2 code, case-insensitive (echoed in lowercase), default `us`; changes the domains of the results |
 | `language` | no | `en`, `es`, `pt-BR`, ..., default `en`; changes the wording (English and Spanish are translated, others fall back to English) |
-| `no_cache` | no | `true` skips the one-hour cache |
+| `no_cache` | no | `true`, `false`, `1` or `0` (anything else is rejected); `true` skips the one-hour cache but still counts against limits and quota |
 
 ```sh
 curl -H "Authorization: Bearer $KEY" \
@@ -81,7 +81,7 @@ curl -i -H "Accept-Language: es" "http://localhost:3100/api/v1/search?engine=yah
 
 ## Limits, quota and cache
 
-- **Rate limit**: per API key, `API_RATE_LIMIT` requests per `API_RATE_WINDOW_SECONDS` (`envs/<env>.env`). Over the limit: 429 `rate_limited` with a `Retry-After` header.
+- **Rate limits** (configured in the files under `envs/`), all answering 429 `rate_limited` with a `Retry-After` header and counting every request, cached or not (`no_cache` included): per API key (`API_RATE_LIMIT` per `API_RATE_WINDOW_SECONDS`), per organization across all its keys (`API_ORG_RATE_LIMIT`, same window) and per client IP before authentication (`API_IP_RATE_LIMIT` per `API_IP_RATE_WINDOW_SECONDS`, so bad or missing keys cannot flood the app). Counters live in the Redis cache store.
 - **Quota**: searches are counted per organization and calendar month (UTC), in Redis (ADR 0025). Free plan: 100 searches, hard cap (429 `quota_exceeded`, nothing is counted). Pro: 5,000 included, overage allowed and billed. Every successful request counts, cache hit or not; failed requests (400, 401, 403, 429) do not.
 - **Cache**: results are cached for one hour per (engine, normalized `q`, page, country, language), shared across organizations because a results page is public data (ADR 0026). `search_metadata.cached` tells whether the response came from the cache; `no_cache=true` bypasses it.
-- **History**: every authenticated request is stored as a `Search` row (organization, key, parameters, status, duration, cached) for the dashboard.
+- **History and retention**: authenticated requests that pass the scope and rate-limit checks are stored as a `Search` row (organization, key, engine, `q`, other parameters, status, duration, cached) for the dashboard, so 400 and quota refusals are logged and 401, 403 and rate-limited requests are not (ADR 0027). Because rows hold raw client input, `PruneSearchesJob` deletes rows older than `SEARCH_LOG_RETENTION_DAYS` (default 30) every day (ADR 0028). Request logs never contain `q` (only its length) or the key.
