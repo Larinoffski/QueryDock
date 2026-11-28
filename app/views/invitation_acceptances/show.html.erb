@@ -1,6 +1,6 @@
 <main class="mx-auto max-w-md px-6 py-12">
   <h1 class="text-2xl font-bold text-gray-900"><%= t(".title", organization: @invitation.organization.name) %></h1>
-  <p class="mt-2 text-gray-600"><%= t(".lead", role: t("memberships.roles.#{@invitation.role}"), inviter: @invitation.invited_by.name) %></p>
+  <p class="mt-2 text-gray-600"><%= t(".lead", role: t("memberships.roles.#{@invitation.role}"), inviter: @invitation.invited_by&.name || t(".unknown_inviter")) %></p>
 
   <div class="card mt-6">
     <% if authenticated? %>

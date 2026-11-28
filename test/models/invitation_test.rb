@@ -10,7 +10,7 @@ require "test_helper"
 #  role            :string           default("member"), not null
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
-#  invited_by_id   :bigint           not null
+#  invited_by_id   :bigint
 #  organization_id :bigint           not null
 #
 # Indexes
@@ -21,7 +21,7 @@ require "test_helper"
 #
 # Foreign Keys
 #
-#  fk_rails_...  (invited_by_id => users.id) ON DELETE => cascade
+#  fk_rails_...  (invited_by_id => users.id) ON DELETE => nullify
 #  fk_rails_...  (organization_id => organizations.id) ON DELETE => cascade
 #
 class InvitationTest < ActiveSupport::TestCase
@@ -49,6 +49,7 @@ class InvitationTest < ActiveSupport::TestCase
 
   test "accepting creates the membership and invalidates the token" do
     token = @invitation.token
+    @invitation.update!(email: users(:dave).email_address)
     user = users(:dave)
 
     membership = @invitation.accept!(user)
@@ -70,5 +71,39 @@ class InvitationTest < ActiveSupport::TestCase
     assert_not organizations(:acme).invitations.new(email: "carol@example.com", invited_by: users(:alice)).valid?
     assert_not organizations(:acme).invitations.new(email: "new@example.com", invited_by: users(:alice)).valid?
     assert_not organizations(:acme).invitations.new(email: "nope", invited_by: users(:alice)).valid?
+  end
+
+  test "accepting requires the invited email, ignoring case" do
+    assert_raises(Invitation::EmailMismatch) { @invitation.accept!(users(:dave)) }
+    assert_nil @invitation.reload.accepted_at
+
+    @invitation.update!(email: "DAVE@example.com")
+
+    assert_predicate @invitation.accept!(users(:dave)), :persisted?
+  end
+
+  test "an invitation can be accepted once" do
+    @invitation.update!(email: users(:dave).email_address)
+    @invitation.accept!(users(:dave))
+
+    stale_copy = Invitation.find(@invitation.id)
+    assert_raises(Invitation::AlreadyAccepted) { stale_copy.accept!(users(:dave)) }
+  end
+
+  test "accepting locks the row and audits in the same transaction" do
+    @invitation.update!(email: users(:dave).email_address)
+
+    assert_queries_match(/FOR UPDATE/) { @invitation.accept!(users(:dave)) }
+    event = AuditEvent.order(:id).last
+
+    assert_equal "invitation.accepted", event.action
+    assert_equal users(:dave), event.actor
+  end
+
+  test "survives the deletion of the inviting user" do
+    @invitation.update!(invited_by: users(:bob))
+    users(:bob).destroy!
+
+    assert_nil @invitation.reload.invited_by
   end
 end

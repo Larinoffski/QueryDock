@@ -25,8 +25,17 @@ module Authentication
       Current.session ||= find_session_by_cookie
     end
 
+    # Sessions idle for more than Session::IDLE_TIMEOUT are rejected; activity is recorded hourly
+    # and renews the cookie.
     def find_session_by_cookie
-      Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+      session_id = cookies.signed[:session_id] or return
+      record = Session.active.find_by(id: session_id) or return
+      set_session_cookie(record) if record.touch_activity
+      record
+    end
+
+    def set_session_cookie(record)
+      cookies.signed[:session_id] = { value: record.id, httponly: true, same_site: :lax, expires: Session::IDLE_TIMEOUT.from_now }
     end
 
     def request_authentication
@@ -38,15 +47,20 @@ module Authentication
       session.delete(:return_to_after_authenticating) || members_url
     end
 
+    # The Rails session is reset on sign-in (session fixation); only the return-to URL is carried over.
     def start_new_session_for(user)
-      user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
-        Current.session = session
-        cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
+      return_to = session[:return_to_after_authenticating]
+      reset_session
+      session[:return_to_after_authenticating] = return_to if return_to
+      user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |record|
+        Current.session = record
+        set_session_cookie(record)
       end
     end
 
     def terminate_session
       Current.session.destroy
+      reset_session
       cookies.delete(:session_id)
     end
 end

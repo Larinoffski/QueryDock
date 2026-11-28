@@ -25,3 +25,10 @@ en:
           attributes:
             base:
               last_owner: An organization must keep at least one owner.
+        user:
+          attributes:
+            base:
+              invitation_email_mismatch: This invitation was sent to another email
+                address.
+              invitation_used: This invitation was already used.
+              sole_owner: Cannot delete the only owner of an organization.

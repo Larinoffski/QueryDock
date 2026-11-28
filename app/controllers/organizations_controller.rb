@@ -10,7 +10,6 @@ class OrganizationsController < ApplicationController
     @organization = Organization.new(organization_params)
     if save_with_owner(@organization)
       switch_to @organization
-      AuditEvent.record("organization.created", subject: @organization)
       redirect_to members_path, notice: t(".created")
     else
       render :new, status: :unprocessable_entity
@@ -21,8 +20,7 @@ class OrganizationsController < ApplicationController
   end
 
   def update
-    if @organization.update(organization_params)
-      AuditEvent.record("organization.updated", subject: @organization, metadata: @organization.saved_changes.slice("name", "country"))
+    if update_and_audit
       redirect_to edit_organization_path, notice: t(".updated")
     else
       render :edit, status: :unprocessable_entity
@@ -42,10 +40,18 @@ class OrganizationsController < ApplicationController
       Organization.transaction do
         organization.save!
         organization.memberships.create!(user: Current.user, role: :owner)
+        AuditEvent.record("organization.created", subject: organization, organization: organization)
       end
       true
     rescue ActiveRecord::RecordInvalid
       false
+    end
+
+    def update_and_audit
+      Organization.transaction do
+        @organization.update(organization_params) &&
+          AuditEvent.record("organization.updated", subject: @organization, metadata: @organization.saved_changes.slice("name", "country"))
+      end
     end
 
     def switch_to(organization)

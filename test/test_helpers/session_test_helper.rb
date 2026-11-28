@@ -1,5 +1,5 @@
 module SessionTestHelper
-  PASSWORD = "password123".freeze
+  PASSWORD = "password1234".freeze
 
   def sign_in_as(user)
     Current.session = user.sessions.create!

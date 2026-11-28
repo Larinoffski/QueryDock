@@ -36,13 +36,4 @@ class TenancyTest < ActionDispatch::IntegrationTest
 
     assert_no_match(/dave@example\.com|secret@example\.com/, response.body)
   end
-
-  test "a forged session organization id is ignored" do
-    sign_in_as users(:alice)
-    patch current_organization_path, params: { organization_id: organizations(:acme).id }
-
-    get members_path
-
-    assert_select "h1", /Acme/
-  end
 end

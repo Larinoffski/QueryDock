@@ -72,6 +72,34 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_notice "Passwords did not match"
   end
 
+  test "a valid token for a deleted user redirects instead of failing" do
+    token = users(:carol).password_reset_token
+    users(:carol).destroy!
+
+    get edit_password_path(token)
+
+    assert_redirected_to new_password_path
+  end
+
+  test "requesting and completing a reset are audited" do
+    assert_difference -> { organizations(:acme).audit_events.where(action: "user.password_reset_requested").count }, 1 do
+      post passwords_path, params: { email_address: @user.email_address }
+    end
+
+    assert_difference -> { organizations(:acme).audit_events.where(action: "user.password_reset_completed").count }, 1 do
+      put password_path(@user.password_reset_token), params: { password: "new-password-1", password_confirmation: "new-password-1" }
+    end
+  end
+
+  test "reset requests are throttled per email" do
+    10.times { |i| post passwords_path, params: { email_address: @user.email_address }, headers: { "REMOTE_ADDR" => "10.0.0.#{i + 1}" } }
+    post passwords_path, params: { email_address: @user.email_address }, headers: { "REMOTE_ADDR" => "10.0.1.1" }
+
+    follow_redirect!
+
+    assert_select "#alert", /Too many attempts/
+  end
+
   private
     def assert_notice(text)
       assert_select "div", /#{text}/

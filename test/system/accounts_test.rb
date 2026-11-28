@@ -5,8 +5,8 @@ class AccountsTest < ApplicationSystemTestCase
     visit new_registration_path
     fill_in "Name", with: "Eve Example"
     fill_in "Email address", with: "eve@example.com"
-    fill_in "Password", with: "password123", match: :prefer_exact
-    fill_in "Password confirmation", with: "password123"
+    fill_in "Password", with: "password1234", match: :prefer_exact
+    fill_in "Password confirmation", with: "password1234"
     fill_in "Organization name", with: "Eve Inc"
     click_button "Sign up"
 
@@ -19,7 +19,7 @@ class AccountsTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Sign in"
 
     fill_in "Email address", with: "eve@example.com"
-    fill_in "Password", with: "password123"
+    fill_in "Password", with: "password1234"
     click_button "Sign in"
 
     assert_selector "h1", text: "Members of Eve Inc"
@@ -39,8 +39,8 @@ class AccountsTest < ApplicationSystemTestCase
     assert_text "Join Acme"
     within("main") { click_link "Sign up" }
     fill_in "Name", with: "Newbie"
-    fill_in "Password", with: "password123", match: :prefer_exact
-    fill_in "Password confirmation", with: "password123"
+    fill_in "Password", with: "password1234", match: :prefer_exact
+    fill_in "Password confirmation", with: "password1234"
     click_button "Sign up"
 
     assert_selector "h1", text: "Members of Acme"

@@ -13,11 +13,11 @@
     </div>
     <div>
       <%= form.label :email_address, class: "field-label" %>
-      <%= form.email_field :email_address, required: true, autocomplete: "username", class: "field-input" %>
+      <%= form.email_field :email_address, required: true, readonly: @invitation.present?, autocomplete: "username", class: "field-input" %>
     </div>
     <div>
       <%= form.label :password, class: "field-label" %>
-      <%= form.password_field :password, required: true, minlength: 8, maxlength: 72, autocomplete: "new-password", class: "field-input" %>
+      <%= form.password_field :password, required: true, minlength: 12, maxlength: 72, autocomplete: "new-password", class: "field-input" %>
     </div>
     <div>
       <%= form.label :password_confirmation, class: "field-label" %>

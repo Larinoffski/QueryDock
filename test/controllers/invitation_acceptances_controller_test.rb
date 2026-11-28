@@ -64,4 +64,18 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to invitation_acceptance_path(@token)
   end
+
+  test "a signed-in user with another email is refused" do
+    sign_in_as users(:carol)
+
+    get invitation_acceptance_path(@token)
+
+    assert_response :forbidden
+
+    assert_no_difference "Membership.count" do
+      post invitation_acceptance_path(@token)
+    end
+    assert_response :forbidden
+    assert_nil @invitation.reload.accepted_at
+  end
 end

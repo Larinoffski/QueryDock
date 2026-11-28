@@ -4,7 +4,7 @@
   <%= form_with url: password_path(params[:token]), method: :put, class: "card mt-6 space-y-5" do |form| %>
     <div>
       <%= form.label :password, t(".password"), class: "field-label" %>
-      <%= form.password_field :password, required: true, minlength: 8, autocomplete: "new-password", maxlength: 72, class: "field-input" %>
+      <%= form.password_field :password, required: true, minlength: 12, autocomplete: "new-password", maxlength: 72, class: "field-input" %>
     </div>
     <div>
       <%= form.label :password_confirmation, t(".password_confirmation"), class: "field-label" %>

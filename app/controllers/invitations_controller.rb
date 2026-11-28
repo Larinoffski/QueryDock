@@ -6,8 +6,7 @@ class InvitationsController < ApplicationController
 
   def create
     @invitation = Current.organization.invitations.new(invitation_params.merge(invited_by: Current.user))
-    if @invitation.save
-      AuditEvent.record("invitation.created", subject: @invitation, metadata: { email: @invitation.email, role: @invitation.role })
+    if save_and_audit
       redirect_to members_path, notice: t(".created")
     else
       @memberships = Current.organization.memberships.includes(:user).order(:id)
@@ -22,6 +21,12 @@ class InvitationsController < ApplicationController
   end
 
   private
+    def save_and_audit
+      Invitation.transaction do
+        @invitation.save && AuditEvent.record("invitation.created", subject: @invitation, metadata: { email: @invitation.email, role: @invitation.role })
+      end
+    end
+
     def set_invitation
       @invitation = Current.organization.invitations.pending.find(params[:id])
     end
