@@ -17,7 +17,7 @@ COMPOSE = env $(addprefix -u ,$(ENV_FILE_KEYS)) docker compose -f compose.yaml -
 RUN = $(COMPOSE) run --rm app
 
 .DEFAULT_GOAL := help
-.PHONY: help check-env config build up down ps logs sh console db-prepare seed api-key test lint lint-staged fmt annotate hooks
+.PHONY: help check-env config build up down ps logs sh console db-prepare seed api-key stripe-event test lint lint-staged fmt annotate hooks
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -61,6 +61,9 @@ shell-quote = '$(subst ','\'',$(1))'
 
 api-key: ## Create an API key: make api-key ORG=<organization slug> [NAME=<key name>] (prints it once)
 	$(RUN) bin/rails api_keys:create ORG=$(call shell-quote,$(ORG)) $(if $(NAME),NAME=$(call shell-quote,$(NAME)))
+
+stripe-event: ## Send a signed Stripe event to the running app: make stripe-event TYPE=checkout.session.completed ORG=<organization slug> [STATUS=<subscription status>]
+	$(RUN) bin/rails stripe:event TYPE=$(call shell-quote,$(TYPE)) ORG=$(call shell-quote,$(ORG)) $(if $(STATUS),STATUS=$(call shell-quote,$(STATUS)))
 
 test: ENV = test
 test: ## Run tests in the test stack (database querydock_test)
