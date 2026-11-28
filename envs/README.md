@@ -19,9 +19,11 @@ The app reads only these (ADR 0014); all are required.
 
 | Variable | Where it comes from |
 |---|---|
-| `DEPLOY_ENV`, `RAILS_ENV`, `DB_PORT`, `DB_NAME`, `STRIPE_API_BASE` | `envs/<env>.env` |
+| `DEPLOY_ENV`, `RAILS_ENV`, `APP_HOSTS`, `DB_PORT`, `DB_NAME`, `STRIPE_API_BASE` | `envs/<env>.env` |
 | `DB_HOST`, `REDIS_URL` | `envs/<env>.env` for local and test (compose services); platform for staging and production |
 | `SECRET_KEY_BASE`, `DB_USER`, `DB_PASSWORD`, `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | `envs/mock.env` for local and test; platform for staging and production |
+
+`APP_HOSTS` in `staging.env` and `production.env` holds placeholder domains: set the real ones before deploying.
 
 `config/credentials.yml.enc` and the Rails master key are not used.
 

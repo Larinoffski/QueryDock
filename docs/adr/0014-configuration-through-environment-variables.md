@@ -14,7 +14,7 @@ Rails encrypts secrets into `config/credentials.yml.enc` and a master key file. 
 
 ## Decision
 
-The app reads every setting from environment variables: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `REDIS_URL`, `STRIPE_API_KEY`, `STRIPE_API_BASE`, `STRIPE_WEBHOOK_SECRET`, `SECRET_KEY_BASE`. `config/credentials.yml.enc` and the master key are not used and not committed. Compose passes the variables through `environment:` with `${VAR:?}`, so a missing one fails `make config`.
+The app reads every setting from environment variables: `APP_HOSTS` (allowed hosts, comma-separated; the first is the mailer host), `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `REDIS_URL`, `STRIPE_API_KEY`, `STRIPE_API_BASE`, `STRIPE_WEBHOOK_SECRET`, `SECRET_KEY_BASE`. `config/credentials.yml.enc` and the master key are not used and not committed. Compose passes the variables through `environment:` with `${VAR:?}`, so a missing one fails `make config`.
 
 ## Alternatives considered
 
