@@ -9,9 +9,15 @@ class StripeEventSimulator
     customer.subscription.deleted invoice.paid invoice.payment_failed
   ].freeze
 
+  # Raised outside development and test, or when Stripe is anything but the local stripe-mock.
+  class Refused < StandardError; end
+
   attr_reader :organization, :type, :status
 
   def initialize(organization, type, status: nil, now: Time.current)
+    # Signed with the webhook secret: against a real secret this would forge Stripe events.
+    raise Refused, "the simulator runs only in development and test" unless Rails.env.local?
+    raise Refused, "the simulator runs only against stripe-mock (STRIPE_API_BASE)" unless URI(ENV.fetch("STRIPE_API_BASE")).host == "stripe-mock"
     raise ArgumentError, "unknown event type #{type.inspect}, use one of: #{TYPES.join(', ')}" unless TYPES.include?(type)
 
     @organization = organization
