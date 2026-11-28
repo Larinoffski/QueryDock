@@ -104,26 +104,155 @@ class Sso::LoginTest < ActionDispatch::IntegrationTest
     assert_rejected "invalid_response"
   end
 
-  test "an unknown or reused RelayState is rejected" do
+  test "an unknown or reused RelayState is rejected without an audit row" do
     flow = begin_sso(@member.email_address)
-    post_assertion(organization: @organization, email: @member.email_address, flow:, relay_state: "unknown")
 
-    assert_rejected "unknown_request"
+    assert_no_difference -> { AuditEvent.count } do
+      post_assertion(organization: @organization, email: @member.email_address, flow:, relay_state: "unknown")
+    end
+    assert_redirected_to new_session_path
 
     post_assertion(organization: @organization, email: @member.email_address, flow:)
 
     assert_redirected_to dashboard_url
 
-    post_assertion(organization: @organization, email: @member.email_address, flow:)
+    assert_no_difference -> { AuditEvent.where(action: "sso.login_failed").count } do
+      post_assertion(organization: @organization, email: @member.email_address, flow:)
+    end
+    assert_redirected_to new_session_path
+  end
 
-    assert_equal "unknown_request", failed_reason
+  test "junk RelayState and non-string parameters never reach the audit log" do
+    assert_no_difference -> { AuditEvent.count } do
+      post sso_acs_path(@organization.slug), params: { SAMLResponse: { a: "1" }, RelayState: { b: "2" } }
+      post sso_acs_path(@organization.slug), params: { SAMLResponse: "x", RelayState: "x" * 500 }
+      post sso_acs_path(@organization.slug)
+    end
+    assert_redirected_to new_session_path
+  end
+
+  test "a non-string SAMLResponse with a valid RelayState is a failed login" do
+    flow = begin_sso(@member.email_address)
+    post sso_acs_path(@organization.slug), params: { SAMLResponse: { a: "1" }, RelayState: flow[:relay_state] }
+
+    assert_rejected "invalid_response"
   end
 
   test "a request started for another organization cannot be answered here" do
     flow = begin_sso("someone@globex.test")
+
+    assert_no_difference -> { AuditEvent.where(action: "sso.login_failed").count } do
+      post_assertion(organization: @organization, email: @member.email_address, flow:)
+    end
+    assert_redirected_to new_session_path
+  end
+
+  test "the response must come from the browser that started the flow (login CSRF)" do
+    flow = begin_sso(@member.email_address)
+    cookies.delete("sso_flow")
     post_assertion(organization: @organization, email: @member.email_address, flow:)
 
-    assert_rejected "unknown_request"
+    assert_rejected "browser_mismatch"
+  end
+
+  test "a cookie from another flow does not match" do
+    other = begin_sso("someone@acme.test")
+    cookie = cookies["sso_flow"]
+    flow = begin_sso(@member.email_address)
+    cookies["sso_flow"] = cookie
+    post_assertion(organization: @organization, email: @member.email_address, flow:)
+
+    assert_rejected "browser_mismatch"
+    assert other
+  end
+
+  test "the flow cookie is HttpOnly and SameSite Lax over plain HTTP" do
+    post sso_path, params: { email_address: @member.email_address }
+
+    cookie = response.headers["Set-Cookie"].to_s
+
+    assert_match(/sso_flow=/, cookie)
+    assert_match(/httponly/i, cookie)
+    assert_match(/samesite=lax/i, cookie)
+  end
+
+  test "over HTTPS the flow cookie is SameSite None and Secure" do
+    https!
+    post sso_path, params: { email_address: @member.email_address }, headers: { "X-Forwarded-Proto" => "https" }
+    cookie = response.headers["Set-Cookie"].to_s.lines.find { |line| line.include?("sso_flow") }
+
+    assert_match(/samesite=none/i, cookie)
+    assert_match(/secure/i, cookie)
+  end
+
+  test "responses signed only on the Response are rejected: the assertion must be signed" do
+    post_assertion(organization: @organization, email: @member.email_address, sign: :response)
+
+    assert_rejected "invalid_response"
+  end
+
+  test "an IdP that signs only the assertion is accepted" do
+    post_assertion(organization: @organization, email: @member.email_address, sign: :assertion)
+
+    assert_redirected_to dashboard_url
+  end
+
+  test "SHA-1 signatures and digests are rejected" do
+    post_assertion(organization: @organization, email: @member.email_address, signature_method: XMLSecurity::Document::RSA_SHA1)
+
+    assert_rejected "weak_signature"
+
+    post_assertion(organization: @organization, email: @member.email_address, digest_method: XMLSecurity::Document::SHA1)
+
+    assert_equal "weak_signature", failed_reason
+  end
+
+  test "a failing JIT creation is a failed login, not a 500" do
+    @connection.update!(jit_enabled: true)
+    with_class_method(User, :create!, ->(*, **) { raise ActiveRecord::RecordNotUnique }) do
+      post_assertion(organization: @organization, email: "race@acme.test")
+    end
+
+    assert_rejected "jit_failed"
+  end
+
+  # --- pre-hijack: a password account opened for an address nobody verified ---
+
+  test "JIT secures an account that was registered before: password and sessions are gone" do
+    attacker = User.create!(name: "Attacker", email_address: "victim@acme.test", password: "attacker-password-1")
+    attacker_session = attacker.sessions.create!
+    @connection.update!(jit_enabled: true)
+    post_assertion(organization: @organization, email: "victim@acme.test")
+
+    assert_redirected_to dashboard_url
+    assert_not Session.exists?(attacker_session.id)
+    assert_not attacker.reload.authenticate("attacker-password-1")
+    assert_equal 1, attacker.sessions.count, "only the new SSO session is left"
+    assert_equal %w[sso.account_secured sso.jit_provisioned sso.login], AuditEvent.where(subject: attacker).where("action LIKE 'sso.%'").order(:id).pluck(:action)
+  end
+
+  test "an existing member's first SSO login secures the account once" do
+    attacker_session = @member.sessions.create!
+    post_assertion(organization: @organization, email: @member.email_address)
+
+    assert_not Session.exists?(attacker_session.id)
+    assert_not @member.reload.authenticate("anything")
+    assert_not_nil @organization.memberships.find_by!(user: @member).sso_linked_at
+
+    @member.sessions.destroy_all
+    reset!
+    assert_no_difference -> { AuditEvent.where(action: "sso.account_secured").count } do
+      post_assertion(organization: @organization, email: @member.email_address)
+    end
+    assert_redirected_to dashboard_url
+  end
+
+  test "a user created by JIT is not secured (nothing to hijack)" do
+    @connection.update!(jit_enabled: true)
+
+    assert_no_difference -> { AuditEvent.where(action: "sso.account_secured").count } do
+      post_assertion(organization: @organization, email: "fresh@acme.test")
+    end
   end
 
   test "the same assertion cannot be replayed with a new request" do
@@ -183,13 +312,13 @@ class Sso::LoginTest < ActionDispatch::IntegrationTest
     assert_equal %w[sso.jit_provisioned sso.login], AuditEvent.where(subject: user).where("action LIKE 'sso.%'").order(:id).pluck(:action)
   end
 
-  test "JIT adds an existing user of the domain without touching the password" do
+  test "JIT adds an existing user of the domain and keeps their name" do
     existing = User.create!(name: "Pat", email_address: "pat@acme.test", password: "password1234")
     @connection.update!(jit_enabled: true)
     post_assertion(organization: @organization, email: "pat@acme.test")
 
     assert_equal "member", @organization.memberships.find_by!(user: existing).role
-    assert existing.reload.authenticate("password1234")
+    assert_equal "Pat", existing.reload.name
   end
 
   test "a deactivated member cannot sign in even with JIT" do

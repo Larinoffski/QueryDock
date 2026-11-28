@@ -27,13 +27,19 @@ module SsoConnection::Provisioning
     ensure_in_domain!(email)
 
     transaction do
-      user = User.find_by(email_address: email) || User.create!(email_address: email, name: attributes[:name].presence || email.partition("@").first, password: SecureRandom.hex(32))
-      raise Conflict.new("userName #{email} exists already", scim_type: "uniqueness") if organization.all_memberships.exists?(user: user)
+      user = User.find_by(email_address: email)
+      raise Conflict.new("userName #{email} exists already", scim_type: "uniqueness") if user && organization.all_memberships.exists?(user: user)
+
+      if user
+        user.secure_for_sso!(organization:)
+      else
+        user = User.create!(email_address: email, name: attributes[:name].presence || email.partition("@").first, password: SecureRandom.hex(32))
+      end
 
       external_id = attributes[:external_id].presence
       raise Conflict.new("externalId exists already", scim_type: "uniqueness") if external_id && organization.all_memberships.exists?(scim_external_id: external_id)
 
-      membership = organization.all_memberships.create!(user:, role: new_member_role, scim_external_id: external_id, deactivated_at: (Time.current if attributes[:active] == false))
+      membership = organization.all_memberships.create!(user:, role: new_member_role, scim_external_id: external_id, sso_linked_at: Time.current, deactivated_at: (Time.current if attributes[:active] == false))
       audit_scim("scim.user_created", membership, email:, role: membership.role, active: !membership.deactivated?)
       membership
     end

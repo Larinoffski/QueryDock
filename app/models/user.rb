@@ -58,6 +58,15 @@ class User < ApplicationRecord
     memberships.owner.exists?(organization_id: connection.organization_id)
   end
 
+  # Pre-hijack defence (ADR 0036): a password account can exist for an address nobody verified, so
+  # when an identity provider links such an account to its organization the password is replaced
+  # by a random one and every session ends (their live pages too). The person signs in through SSO.
+  def secure_for_sso!(organization:)
+    update!(password: SecureRandom.hex(32))
+    sessions.destroy_all
+    AuditEvent.record("sso.account_secured", subject: self, metadata: { email: email_address }, organization:, actor: nil)
+  end
+
   # The user's first organization, used to file user-level audit events.
   def default_organization
     organizations.order("memberships.id").first

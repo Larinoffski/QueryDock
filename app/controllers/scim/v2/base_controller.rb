@@ -18,12 +18,13 @@ module Scim
         end
       end
 
+      # First, so that every later failure, rate limits included, is rendered as a SCIM error.
+      around_action :render_scim_errors
       # Before authentication, so a flood of requests with bad tokens is cut off too; then per token.
       rate_limit to: Rails.configuration.x.sso.scim_rate_limit, within: 1.minute, by: -> { request.remote_ip },
         with: :rate_limited, store: RateLimitStore.new, scope: "scim-ip"
       rate_limit to: Rails.configuration.x.sso.scim_rate_limit, within: 1.minute, by: -> { SsoConnection.digest_token(bearer_token) },
         with: :rate_limited, store: RateLimitStore.new, scope: "scim-token"
-      around_action :render_scim_errors
       before_action :authenticate_scim
 
       private
@@ -37,6 +38,9 @@ module Scim
           render_error(ScimError.new(409, error.message, scim_type: error.scim_type))
         rescue SsoConnection::Provisioning::Invalid, Scim::UserAttributes::InvalidPatch => error
           render_error(ScimError.new(400, error.message, scim_type: error.scim_type))
+        rescue StandardError => error
+          Rails.error.report(error, handled: true, severity: :error, context: { source: "scim" })
+          render_error(ScimError.new(500, "Internal server error"))
         end
 
         def authenticate_scim

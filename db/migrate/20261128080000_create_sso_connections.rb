@@ -18,7 +18,9 @@ class CreateSsoConnections < ActiveRecord::Migration[8.1]
       t.datetime :scim_token_generated_at
       t.timestamps
     end
-    add_index :sso_connections, :email_domain, unique: true
+    # A domain is exclusive once verified; an unverified claim must not block its real owner.
+    add_index :sso_connections, :email_domain
+    add_index :sso_connections, :email_domain, unique: true, where: "verified_at IS NOT NULL", name: "index_sso_connections_on_verified_email_domain"
     add_index :sso_connections, :scim_token_digest, unique: true
   end
 end
