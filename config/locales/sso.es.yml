@@ -11,12 +11,29 @@ es:
       models:
         sso_connection:
           attributes:
-            enforce_sso:
-              needs_working_connection: requiere un dominio verificado y los metadatos del IdP
-            idp_metadata_url:
-              invalid: debe ser una URL http(s)
             email_domain:
               public_domain: es un dominio de correo público y no puede reclamarse
+            enforce_sso:
+              needs_working_connection: requiere un dominio verificado y los metadatos
+                del IdP
+            idp_metadata_url:
+              invalid: debe ser una URL http(s)
+  admin:
+    sso_connections:
+      index:
+        actions: Acciones
+        domain: Dominio
+        empty: No hay dominios pendientes de verificación.
+        lead: Dominios que las organizaciones reclaman para el inicio de sesión único.
+          Verifica un dominio solo después de comprobar que la organización lo posee.
+        metadata_url: URL de metadatos del IdP
+        organization: Organización
+        taken: Ya verificado en otra organización
+        title: Dominios SSO
+        verify: Verificar
+      verify:
+        taken: "%{domain} ya está verificado para otra organización."
+        verified: Dominio %{domain} verificado.
   audit_events:
     actions:
       scim:
@@ -25,6 +42,7 @@ es:
         user_deleted: Usuario SCIM eliminado
         user_updated: Usuario SCIM actualizado
       sso:
+        account_secured: Cuenta protegida en el primer enlace SSO
         connection_created: Conexión SSO creada
         connection_updated: Conexión SSO actualizada
         domain_verified: Dominio SSO verificado
@@ -34,59 +52,89 @@ es:
         metadata_refreshed: Metadatos del IdP actualizados
         password_sign_in_refused: Inicio de sesión con contraseña rechazado (SSO obligatorio)
         scim_token_rotated: Token SCIM rotado
-        account_secured: Cuenta protegida en el primer enlace SSO
   layouts:
     nav:
       sso: Inicio de sesión único
       sso_domains: Dominios SSO (equipo)
   sessions:
     create:
-      sso_required: Tu organización exige inicio de sesión único. Usa "Iniciar sesión con SSO".
+      sso_required: Tu organización exige inicio de sesión único. Usa "Iniciar sesión
+        con SSO".
     new:
       sso: Iniciar sesión con SSO
   sso:
     assertions:
-      failed: Falló el inicio de sesión único. Inténtalo de nuevo o contacta a tu administrador.
-    password_refused: Tu organización exige inicio de sesión único para esta dirección de correo.
+      failed: Falló el inicio de sesión único. Inténtalo de nuevo o contacta a tu
+        administrador.
+    password_refused: Tu organización exige inicio de sesión único para esta dirección
+      de correo.
     sessions:
       create:
         continue: Continuar al proveedor de identidad
         lead: Te estamos redirigiendo a tu proveedor de identidad.
         throttled: Demasiados intentos. Inténtalo más tarde.
         title: Inicio de sesión único
-        unavailable: El inicio de sesión único no está configurado para esta dirección de correo.
+        unavailable: El inicio de sesión único no está configurado para esta dirección
+          de correo.
       new:
         email_address: Correo de trabajo
-        lead: Escribe tu correo de trabajo. Te llevamos al proveedor de identidad de tu organización.
+        lead: Escribe tu correo de trabajo. Te llevamos al proveedor de identidad
+          de tu organización.
         password_sign_in: Iniciar sesión con contraseña
         submit: Continuar
         title: Iniciar sesión con SSO
   sso_connections:
     copied: Copiado
     copy: Copiar
+    metadata_errors:
+      http_status: la URL de metadatos respondió HTTP %{status}
+      invalid_metadata: el documento no son metadatos SAML válidos
+      invalid_sso_url: la URL de SSO de los metadatos no es una URL https
+      no_certificate: los metadatos no incluyen un certificado de firma
+      no_sso_url: los metadatos no incluyen una URL de SSO
+      not_https: la URL de metadatos debe usar https
+      not_public: el host de los metadatos no es una dirección pública
+      too_large: el documento de metadatos es demasiado grande
+      unreachable: no se pudieron obtener los metadatos
+      unresolvable: el host de los metadatos no se resuelve
     metadata_failed: 'No se pudieron leer los metadatos del IdP: %{reason}'
     metadata_refreshed: Metadatos del IdP actualizados.
+    reverification_needed: 'Cambió el dominio o el proveedor de identidad: el equipo
+      de la plataforma debe verificar la conexión de nuevo antes de que funcione el
+      SSO.'
     save_first: Guarda primero la conexión.
     show:
-      domain_hint: Solo las personas con una dirección de este dominio inician sesión por esta conexión. Un administrador de la plataforma verifica el dominio antes de que funcione.
+      domain_hint: Solo las personas con una dirección de este dominio inician sesión
+        por esta conexión. Un administrador de la plataforma verifica el dominio antes
+        de que funcione.
       email_domain: Dominio de correo
-      enforce_hint: Se rechazan el inicio de sesión con contraseña y el restablecimiento de contraseña para las direcciones del dominio. Los propietarios de la organización conservan la contraseña como acceso de emergencia.
+      enforce_hint: Se rechazan el inicio de sesión con contraseña y el restablecimiento
+        de contraseña para las direcciones del dominio. Los propietarios de la organización
+        conservan la contraseña como acceso de emergencia.
       enforce_sso: Exigir inicio de sesión único
-      idp_missing: Los metadatos del IdP aún no están cargados. Revisa la URL y actualiza los metadatos.
+      idp_missing: Los metadatos del IdP aún no están cargados. Revisa la URL y actualiza
+        los metadatos.
       idp_setup: Configuración del proveedor de identidad
-      idp_setup_hint: Introduce estos valores en tu proveedor de identidad (Okta, Microsoft Entra ID, Google Workspace) o importa la URL de metadatos.
-      idp_status: 'IdP %{entity_id}: %{certificates} certificado(s) de firma, metadatos obtenidos %{fetched}.'
+      idp_setup_hint: Introduce estos valores en tu proveedor de identidad (Okta,
+        Microsoft Entra ID, Google Workspace) o importa la URL de metadatos.
+      idp_status: 'IdP %{entity_id}: %{certificates} certificado(s) de firma, metadatos
+        obtenidos %{fetched}.'
       jit_enabled: Crear miembros en el primer inicio de sesión (JIT)
-      jit_hint: Una persona con una dirección del dominio que inicia sesión con el IdP se añade a esta organización con el rol de abajo.
-      lead: Permite que tus miembros inicien sesión con tu proveedor de identidad (SAML 2.0) y mantenlos sincronizados con SCIM.
+      jit_hint: Una persona con una dirección del dominio que inicia sesión con el
+        IdP se añade a esta organización con el rol de abajo.
+      lead: Permite que tus miembros inicien sesión con tu proveedor de identidad
+        (SAML 2.0) y mantenlos sincronizados con SCIM.
       metadata_url: URL de metadatos del IdP
       new_member_role: Rol de los miembros nuevos
+      owners_only: Solo los propietarios de la organización pueden cambiar estos ajustes.
+        Tú puedes consultarlos.
       refresh_metadata: Actualizar metadatos
       save: Guardar
       scim: Aprovisionamiento SCIM
       scim_base_url: URL base de SCIM
       scim_generate: Generar token SCIM
-      scim_hint: Tu proveedor de identidad crea, actualiza y desactiva miembros mediante SCIM. Usa esta URL base y un token bearer.
+      scim_hint: Tu proveedor de identidad crea, actualiza y desactiva miembros mediante
+        SCIM. Usa esta URL base y un token bearer.
       scim_rotate: Rotar token SCIM
       scim_rotate_confirm: El token actual deja de funcionar de inmediato. ¿Continuar?
       scim_token: Token SCIM
@@ -98,35 +146,9 @@ es:
       test_sign_in: Probar inicio de sesión
       title: Inicio de sesión único
       unverified: Dominio sin verificar
-      verification_hint: El equipo de la plataforma debe verificar el dominio antes de que funcione el inicio de sesión (en producción es una comprobación DNS TXT).
+      verification_hint: El equipo de la plataforma debe verificar el dominio antes
+        de que funcione el inicio de sesión (en producción es una comprobación DNS
+        TXT).
       verified: Dominio verificado
-      owners_only: Solo los propietarios de la organización pueden cambiar estos ajustes. Tú puedes consultarlos.
     update:
       saved: Ajustes de inicio de sesión único guardados.
-    reverification_needed: 'Cambió el dominio o el proveedor de identidad: el equipo de la plataforma debe verificar la conexión de nuevo antes de que funcione el SSO.'
-    metadata_errors:
-      http_status: la URL de metadatos respondió HTTP %{status}
-      too_large: el documento de metadatos es demasiado grande
-      no_sso_url: los metadatos no incluyen una URL de SSO
-      invalid_sso_url: la URL de SSO de los metadatos no es una URL https
-      no_certificate: los metadatos no incluyen un certificado de firma
-      invalid_metadata: el documento no son metadatos SAML válidos
-      unreachable: no se pudieron obtener los metadatos
-      not_https: la URL de metadatos debe usar https
-      not_public: el host de los metadatos no es una dirección pública
-      unresolvable: el host de los metadatos no se resuelve
-  admin:
-    sso_connections:
-      index:
-        title: Dominios SSO
-        lead: Dominios que las organizaciones reclaman para el inicio de sesión único. Verifica un dominio solo después de comprobar que la organización lo posee.
-        organization: Organización
-        domain: Dominio
-        metadata_url: URL de metadatos del IdP
-        actions: Acciones
-        taken: Ya verificado en otra organización
-        verify: Verificar
-        empty: No hay dominios pendientes de verificación.
-      verify:
-        verified: Dominio %{domain} verificado.
-        taken: "%{domain} ya está verificado para otra organización."
