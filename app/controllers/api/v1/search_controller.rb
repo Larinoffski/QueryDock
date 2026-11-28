@@ -19,32 +19,15 @@ module Api
         query = Serp::Query.from_params(params)
         raise Api::Error.new(:invalid_parameter, details: query.errors.full_messages.to_sentence) unless query.valid?
 
-        organization = Current.organization
-        api_key = Current.api_key
-        at = Time.now.utc # one month for reserve and release, even across midnight
-        raise Api::Error.new(:quota_exceeded, plan: organization.effective_plan, limit: organization.monthly_limit) unless Usage.reserve(organization, api_key, at:)
-
-        begin
-          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          result, @cached = Serp.search(query)
-          render json: payload(query, result, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
-          Usage.bill(organization, at:)
-        rescue StandardError
-          Usage.release(organization, api_key, at:)
-          raise
+        Serp::Execution.run(query, organization: Current.organization, api_key: Current.api_key) do |result|
+          @cached = result.cached
+          render json: result.payload
         end
+      rescue Serp::Execution::QuotaExceeded => error
+        raise Api::Error.new(:quota_exceeded, plan: error.plan, limit: error.limit)
       end
 
       private
-        def payload(query, result, seconds)
-          {
-            search_metadata: { id: SecureRandom.uuid, status: "Success", engine: query.engine, created_at: Time.current.iso8601, total_time_taken: seconds.round(3), cached: @cached },
-            search_parameters: query.to_echo,
-            search_information: { total_results: result[:total_results], page: query.page },
-            **result.slice(:organic_results, :ads, :related_questions, :related_searches, :pagination)
-          }
-        end
-
         def key_rate_limited
           rate_limited(Rails.configuration.x.api.rate_window)
         end
