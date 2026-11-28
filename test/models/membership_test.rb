@@ -70,4 +70,8 @@ class MembershipTest < ActiveSupport::TestCase
     assert_not owner.manageable_by?(member)
     assert_not owner.manageable_by?(nil)
   end
+
+  test "the last-owner check locks the organization" do
+    assert_queries_match(/FOR UPDATE/) { memberships(:alice_acme).sole_owner? }
+  end
 end

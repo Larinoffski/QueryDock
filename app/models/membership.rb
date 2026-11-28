@@ -47,19 +47,24 @@ class Membership < ApplicationRecord
     actor.owner? || !(owner? || new_role.to_s == "owner")
   end
 
-  private
-    def last_owner?
-      owner? && !organization.memberships.owner.where.not(id: id).exists?
-    end
+  # True when no other owner exists. Serializes concurrent changes by locking the organization row,
+  # so two owners cannot demote or remove each other at the same time.
+  def sole_owner?
+    return false unless owner?
 
+    Organization.where(id: organization_id).lock.pick(:id)
+    !organization.memberships.owner.where.not(id: id).exists?
+  end
+
+  private
     def organization_keeps_an_owner
       return unless role_changed? && role_was == "owner"
 
-      errors.add(:base, :last_owner) unless organization.memberships.owner.where.not(id: id).exists?
+      errors.add(:base, :last_owner) if Membership.find(id).sole_owner?
     end
 
     def ensure_not_last_owner
-      return unless last_owner?
+      return unless sole_owner?
 
       errors.add(:base, :last_owner)
       throw :abort

@@ -1,10 +1,15 @@
 # Opened from an invitation link. Signed-in users join with one click; others sign up (or sign in) first.
+# An invitation only works for the email address it was sent to.
 class InvitationAcceptancesController < ApplicationController
   allow_unauthenticated_access
   before_action :set_invitation
 
   def show
-    session[:return_to_after_authenticating] = request.url unless authenticated?
+    if !authenticated?
+      session[:return_to_after_authenticating] = request.url
+    elsif !@invitation.email_matches?(Current.user)
+      render :mismatch, status: :forbidden
+    end
   end
 
   def create
@@ -12,9 +17,11 @@ class InvitationAcceptancesController < ApplicationController
 
     membership = @invitation.accept!(Current.user)
     session[:organization_id] = membership.organization_id
-    Current.organization = membership.organization
-    AuditEvent.record("invitation.accepted", subject: @invitation, metadata: { email: Current.user.email_address })
     redirect_to members_path, notice: t(".joined", organization: membership.organization.name)
+  rescue Invitation::EmailMismatch
+    render :mismatch, status: :forbidden
+  rescue Invitation::AlreadyAccepted
+    render :invalid, status: :not_found
   end
 
   private

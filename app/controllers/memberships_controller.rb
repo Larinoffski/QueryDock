@@ -14,8 +14,10 @@ class MembershipsController < ApplicationController
     return forbid unless @membership.manageable_by?(Current.membership, new_role)
 
     old_role = @membership.role
-    if @membership.update(role: new_role)
-      AuditEvent.record("membership.role_changed", subject: @membership, metadata: { email: @membership.user.email_address, from: old_role, to: @membership.role })
+    updated = Membership.transaction do
+      @membership.update(role: new_role) && AuditEvent.record("membership.role_changed", subject: @membership, metadata: { email: @membership.user.email_address, from: old_role, to: @membership.role })
+    end
+    if updated
       redirect_to members_path, notice: t(".updated")
     else
       redirect_to members_path, alert: @membership.errors.full_messages.to_sentence
@@ -25,8 +27,10 @@ class MembershipsController < ApplicationController
   def destroy
     return forbid unless @membership.manageable_by?(Current.membership)
 
-    if @membership.destroy
-      AuditEvent.record("membership.removed", subject: @membership, metadata: { email: @membership.user.email_address, role: @membership.role })
+    removed = Membership.transaction do
+      @membership.destroy && AuditEvent.record("membership.removed", subject: @membership, metadata: { email: @membership.user.email_address, role: @membership.role })
+    end
+    if removed
       redirect_to members_path, notice: t(".removed"), status: :see_other
     else
       redirect_to members_path, alert: @membership.errors.full_messages.to_sentence, status: :see_other

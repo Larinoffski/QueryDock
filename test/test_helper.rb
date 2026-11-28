@@ -35,5 +35,14 @@ module ActiveSupport
     fixtures :all
 
     # Add more helper methods to be used by all tests here...
+
+    # Replaces a class method for the duration of the block (Minitest 6 no longer ships Object#stub).
+    def with_class_method(klass, name, implementation)
+      original = klass.method(name)
+      klass.define_singleton_method(name, &implementation)
+      yield
+    ensure
+      klass.define_singleton_method(name, original)
+    end
   end
 end
