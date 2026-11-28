@@ -33,5 +33,5 @@ Four layers, each a `make` target that writes to `tmp/perf/` (git-ignored); proc
 
 - Results are reproducible with five commands and comparable run to run on one machine; they do not predict production capacity.
 - The seeding task needs table ownership (true for the compose database user); it takes a short exclusive lock on `audit_events`.
-- The load stack is a sixth compose environment (`compose.load.yaml`, `envs/load.env` with placeholder values only).
+- `ENV=load` (`compose.load.yaml`, `envs/load.env` with placeholder values only) is a performance-only local environment, next to the four of ADR 0015 (local, test, staging, production): it is never a deploy target, has no secrets and loads `envs/mock.env` like local and test.
 - `benchmark-ips` joins the development and test gems; `stackprof` and `memory_profiler` were already there.

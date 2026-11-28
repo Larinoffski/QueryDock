@@ -40,7 +40,7 @@ File.open(dir.join("profile.txt"), "w") do |file|
 end
 
 result = MemoryProfiler.report(top: 20) { workload.call(memory_searches) }
-result.pretty_print(to_file: dir.join("memory.txt").to_s, scale_bytes: true, detailed_report: false, allocated_strings: 10, retained_strings: 10)
+result.pretty_print(to_file: dir.join("memory.txt").to_s, scale_bytes: true, allocated_strings: 10, retained_strings: 10)
 
 puts File.read(dir.join("profile.txt")).lines.first(30).join
 puts "\nWrote #{dir}/stackprof.json, stackprof_wall.dump, stackprof_cpu.dump, profile.txt, memory.txt"

@@ -76,8 +76,96 @@ latency numbers then understate the problem). Lower `RATE` until the thresholds 
 
 ## Results
 
-TODO:numbers from the runs above, with the commit they were measured on.
+Baseline, measured on the developer's laptop (Apple silicon, Docker, 15.7 GiB) with the code before the
+parser change. Prod image, 2 Puma workers x 5 threads, own PostgreSQL and Redis, rate limits raised.
+
+### Load (`make load`, 200 req/s for 60 s, about 70% cache hits)
+
+| | requests | RPS | p50 | p95 | p99 | max | errors | cache hits |
+|---|---|---|---|---|---|---|---|---|
+| all | 12,201 | 197.3 | 4.9 ms | 11.8 ms | 25.7 ms | 256.3 ms | 0% | 69.8% |
+| hit | | | 4.1 ms | 8.8 ms | 21.5 ms | | | |
+| miss | | | 8.1 ms | 14.2 ms | 28.8 ms | | | |
+
+Thresholds (p95 < 500 ms, p99 < 1000 ms, errors < 1%) pass with a wide margin; the rate was sustained (RPS within 1.5% of the
+arrival rate). A miss costs about 4 ms more than a hit; a hit still costs 4.1 ms, which is request overhead (routing, key
+lookup, usage counters in Redis, the `searches` insert, JSON, logging), not the SERP: `Serp.search` on a hit is 0.1 ms.
+
+`docker stats` (app, before then after): memory 173 MiB then 378 MiB (jemalloc growth under 2 workers, no sign of a
+leak in one minute), CPU idle at both snapshots (the snapshot is taken after the run). Postgres 53 then 94 MiB, Redis 11 then 18 MiB,
+worker 151 then 198 MiB.
+
+### Benchmarks (`make bench`, 2,000,000 rows per table)
+
+| Job | google | bing |
+|---|---|---|
+| `PageGenerator.html` | 0.90 ms | 0.79 ms |
+| parse | 1.83 ms | 2.13 ms |
+| generate + parse | 2.77 ms | 2.96 ms |
+| `Serp.search` miss | 3.00 ms | 3.23 ms |
+| `Serp.search` hit | 0.099 ms | 0.093 ms |
+
+A hit is about 30x cheaper than a miss. Parsing is 60-65% of a miss.
+
+Query plans for the load-test organization (2 M `audit_events`, 2 M `searches`, warm cache):
+
+| Query | Execution | Plan |
+|---|---|---|
+| audit log page 1 | 0.12 ms | Incremental Sort over backward scan of `(organization_id, created_at)` |
+| audit log page 2500 (offset 50,000) | 14.5 ms | same, reads 50,020 index entries (the cost of offset pagination) |
+| audit log filtered by action, last 7 days | 0.05 / 0.03 ms | same index, stops at the limit |
+| audit log count (pagination) | 76.7 ms | Parallel Seq Scan: the organization owns every row, so no index can do better than reading the table |
+| audit log actor lookup (latest 5,000) | 1.5 ms | Hash Join over the index |
+| dashboard searches today | 5.7 ms | Aggregate over the index |
+| dashboard 14-day chart | 107.9 ms | Bitmap Heap Scan of 416 k rows (this organization has 30 k searches a day) |
+| dashboard latest searches | 0.07 ms | primary key, backward |
+
+No query does an avoidable Seq Scan or a full Sort: every list is served by the existing `(organization_id, created_at)` indexes, so
+no migration was added. The two slow ones are volume, not plan: the count and the chart touch hundreds of thousands of rows of a single
+tenant. Candidates if a real tenant gets there: a capped count (`LIMIT 10001`) or `pagy` countless pagination for the audit log, and
+daily counters (a rollup table or Redis) for the chart. The dashboard refresh is throttled (ADR 0033), so the chart runs at most once per
+interval per organization.
+
+### Profile (`make profile`, 500 cache misses through `Serp.search`)
+
+27.6% self time in `Nokogiri::XML::XPathContext#evaluate`, 8% GC sweeping, 6.4% `String#gsub!`, 6.3% `Nokogiri::HTML4::Document.read_memory`,
+2.8% `Zlib.deflate` (cache compression), 5.5% total in `xpath_query_from_css_rule` (CSS to XPath translation). Allocations (100 searches):
+about 54 MB, of which 61% in Nokogiri (markup builder 9.5 MB, HTML parse 8.5 MB, node and searchable 11.6 MB), 4.3 MB in the page generator;
+retained memory is 12.6 kB (no leak).
+
+### After the change (to fill in by the developer)
+
+| Run | Result |
+|---|---|
+| `make load` (RATE=200, 60 s) | TODO p50 / p95 / p99 / RPS |
+| `make profile` | TODO share of `XPathContext#evaluate` and `xpath_query_from_css_rule` |
 
 ## Bottleneck and fix
 
-TODO:what the profiles and plans showed, the change made, and the before/after numbers.
+Where the time goes on the miss path: the SERP is generated as HTML and parsed back (ADR 0024), and parsing is 60-65% of a miss. In
+the parser, `XPathContext#evaluate` plus the CSS translation is the largest block. Each result is queried 4-5 times
+(`node.at_css("h3")`, `cite`, `.VwiC3b`, ...), about 60 queries per page.
+
+Change: the parsers' `css` and `at_css` calls go through `Serp::Parsers::Base#all` and `#one`, which translate each selector to XPath once per
+process (cached per scope kind) and evaluate it with `xpath` and `at_xpath`. A micro-probe (50 calls on one node) showed
+`at_css("a")` at 324 us against 188 us for `at_xpath(".//a")`, and `at_css(".VwiC3b")` at 492 us against 298 us for an equivalent
+precompiled expression: 40-45% of a `css` call is translation and setup. Output is unchanged (golden files pass, plus a test that selectors are translated once).
+
+Measured result (`make bench BENCH_TIME=5`, parser jobs, same session, before then after):
+
+| Job | before | after |
+|---|---|---|
+| parse google | 540.7 i/s (1.85 ms) | 556.9 i/s (1.80 ms) |
+| parse bing | 454.0 i/s (2.20 ms) | 450.0 i/s (2.22 ms) |
+| `Serp.search` miss google | 326.8 i/s | 334.4 i/s |
+| `Serp.search` miss bing | 306.4 i/s | 300.9 i/s |
+
+Honest reading: the gain is about 3% on google and none on bing, inside the benchmark's noise (+-3%). The per-call overhead in the
+probe is real, but at about 60 queries a page it is a few percent of the parse. The remaining cost is libxml2 evaluating the descendant and
+class-token (`contains(concat(...))`) predicates, and the Nokogiri object allocation, which a cache cannot remove. Dropping the `normalize-space` call from the class predicate (tried, no measurable gain) did not help either.
+The change is kept because it is small, covered, and removes a pure per-call cost, but it is not the fix that moves the load numbers.
+
+What would move them (not done, for the next iteration): at 70% hits the average request spends 4.1 ms in request overhead and 0.9 ms
+(30% x 3 ms) in `Serp.search`, so the request path outside the SERP is the larger lever: profile `make load` with `rack-mini-profiler`
+or `stackprof` in the app process, look at the `searches` insert and the Redis round trips per request (usage reserve, bill, rate limits), and
+the 2.8% cache compression (`compress: false` for the SERP entries costs about 1 KB each more in Redis).

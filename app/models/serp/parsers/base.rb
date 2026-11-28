@@ -11,6 +11,14 @@ module Serp
     class Base
       PER_PAGE = 10
 
+      # CSS selectors translated to XPath once per process (Node#css and #at_css translate on every
+      # call; measured 1.7x slower than at_xpath for the same query, docs/performance.md). One map
+      # per scope kind, keyed by the selector string, so a lookup allocates nothing.
+      DOCUMENT_XPATHS = Concurrent::Map.new
+      NODE_XPATHS = Concurrent::Map.new
+
+      def self.translated_selectors = (DOCUMENT_XPATHS.keys + NODE_XPATHS.keys).sort
+
       def self.parse(html)
         new(Nokogiri::HTML(html)).parse
       end
@@ -33,6 +41,23 @@ module Serp
       end
 
       private
+        # Descendants of a node (or of the document) matching a CSS selector, like Node#css.
+        def all(scope, selector)
+          scope.xpath(xpath_for(scope, selector))
+        end
+
+        # First match, like Node#at_css.
+        def one(scope, selector)
+          scope.at_xpath(xpath_for(scope, selector))
+        end
+
+        def xpath_for(scope, selector)
+          document = scope.is_a?(Nokogiri::XML::Document)
+          (document ? DOCUMENT_XPATHS : NODE_XPATHS).compute_if_absent(selector) do
+            Nokogiri::CSS.xpath_for(selector, prefix: document ? "//" : ".//").first.freeze
+          end
+        end
+
         def clean(node)
           node&.text.to_s.squish
         end
