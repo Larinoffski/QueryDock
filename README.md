@@ -85,6 +85,41 @@ make stripe-event TYPE=customer.subscription.deleted ORG=demo-org             # 
 
 Types: `checkout.session.completed`, `customer.subscription.created|updated|deleted`, `invoice.paid`, `invoice.payment_failed`. The worker applies each event within a second (`make logs`; processed events are the `stripe_events` rows and every change is in the audit log). Usage reporting: run `ReportUsageJob.perform_now` in `make console` or wait for the 5-minute schedule; the meter events go to stripe-mock, which accepts and forgets them. In tests the same stripe-mock container answers the real calls.
 
+### Enterprise SSO and SCIM
+
+SAML 2.0 sign-in (SP-initiated, `ruby-saml`, ADR 0035) and SCIM 2.0 provisioning (ADR 0037), configured per organization on the "Single sign-on" settings page (owners and admins; `/settings/sso`). Email domains are used only after a platform admin verifies them (ADR 0036): the "Verify domain" button for `users.admin`, or `bin/rails sso:verify_domain ORG=<slug>` inside `make sh`; in production this would be a DNS TXT check. With "Require single sign-on" on, password sign-in and password reset are refused for the domain's addresses, except for the organization's owners (break-glass). IdP metadata is fetched by the server; internal hosts are allowed only where `SSO_ALLOW_INTERNAL_METADATA_HOSTS=true` (local and test).
+
+#### SSO locally
+
+`make up && make seed` starts the mock IdP (`boxyhq/mock-saml`, ADR 0038, http://localhost:4100) and connects Demo Org to it with the verified domain `acme.test` and JIT on.
+
+```sh
+# 1. open http://localhost:3100/session/new and click "Sign in with SSO" (or go to /sso/new)
+# 2. enter anyone@acme.test: the browser goes to the mock IdP, pick any user name there
+# 3. you are back in the app as a JIT member of Demo Org (the audit log shows sso.jit_provisioned and sso.login)
+```
+
+SP values to give an IdP (also on the settings page): entity id and metadata `http://localhost:3100/sso/demo-org/metadata`, ACS `http://localhost:3100/sso/demo-org/acs`.
+
+#### SCIM locally
+
+Generate a token on the settings page (shown once; `make seed` prints one for Demo Org when it creates the connection), then:
+
+```sh
+TOKEN=scim_...   # the token
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:3100/scim/v2/Users
+curl -s -H "Authorization: Bearer $TOKEN" 'http://localhost:3100/scim/v2/Users?filter=userName%20eq%20%22anna@acme.test%22'
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/scim+json' \
+  -d '{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"anna@acme.test","externalId":"idp-1","name":{"givenName":"Anna","familyName":"Acme"},"active":true}' \
+  http://localhost:3100/scim/v2/Users
+# deactivate (Okta shape; Entra sends {"op":"Replace","path":"active","value":"False"}); ID is the "id" returned above
+curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/scim+json' \
+  -d '{"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[{"op":"replace","value":{"active":false}}]}' \
+  http://localhost:3100/scim/v2/Users/ID
+```
+
+Deactivating (or deleting) a user ends all their sessions and live pages at once; the last owner cannot be removed. Every SCIM change is in the audit log with the actor "SCIM". The automated tests sign SAML responses with a key generated at test time; they never call the mock IdP.
+
 ### Internationalization
 
 English and Spanish through Rails I18n. The locale is chosen per request: `?locale=es`, then the signed-in user's saved preference (Settings page), then the `Accept-Language` header, then English. Every user-facing string uses `t()`; keys live in `config/locales/en.yml` and `config/locales/es.yml` (split later as `config/locales/<area>.<locale>.yml`). `make lint` fails on missing or unused keys.

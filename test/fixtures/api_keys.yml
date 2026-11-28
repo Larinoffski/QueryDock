@@ -16,9 +16,10 @@
 #
 # Indexes
 #
-#  index_api_keys_on_created_by_id    (created_by_id)
-#  index_api_keys_on_organization_id  (organization_id)
-#  index_api_keys_on_token_digest     (token_digest) UNIQUE
+#  index_api_keys_on_created_by_id                        (created_by_id)
+#  index_api_keys_on_organization_id                      (organization_id)
+#  index_api_keys_on_token_digest                         (token_digest) UNIQUE
+#  index_api_keys_one_active_playground_per_organization  (organization_id) UNIQUE WHERE ((revoked_at IS NULL) AND (scopes = '{playground}'::character varying[]))
 #
 # Foreign Keys
 #

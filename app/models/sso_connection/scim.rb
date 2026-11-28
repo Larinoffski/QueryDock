@@ -1,4 +1,4 @@
-# The SCIM bearer token of the organization (ADR 0036). Only the SHA-256 digest is stored; the
+# The SCIM bearer token of the organization (ADR 0037). Only the SHA-256 digest is stored; the
 # plaintext exists once, on the connection that generated it, and is shown to the admin once.
 module SsoConnection::Scim
   extend ActiveSupport::Concern

@@ -1,7 +1,7 @@
 # Translates SCIM user documents and PATCH operations into the attributes SsoConnection::Provisioning
 # understands: user_name, external_id, name, active. Only attributes that were given are returned.
 #
-# PATCH differs between identity providers (ADR 0036): Okta sends operations without a path and a
+# PATCH differs between identity providers (ADR 0037): Okta sends operations without a path and a
 # hash value ({ "op": "replace", "value": { "active": false } }); Microsoft Entra ID sends a path
 # per operation, capitalized operation names and booleans as strings ({ "op": "Replace", "path":
 # "active", "value": "False" }). Attributes this app has no use for (phone numbers, groups,

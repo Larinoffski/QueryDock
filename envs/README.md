@@ -20,6 +20,8 @@ The app reads only these (ADR 0014); all are required.
 | Variable | Where it comes from |
 |---|---|
 | `DEPLOY_ENV`, `RAILS_ENV`, `APP_HOSTS`, `DB_PORT`, `DB_NAME`, `STRIPE_API_BASE`, `API_RATE_LIMIT` (requests per key per window), `API_RATE_WINDOW_SECONDS` (per key and per organization window), `API_ORG_RATE_LIMIT` (per organization, all keys), `API_IP_RATE_LIMIT`, `API_IP_RATE_WINDOW_SECONDS` (per client IP, before authentication). `STRIPE_PRICE_PRO_BASE`, `STRIPE_PRICE_PRO_METERED` (Stripe price ids of the pro plan), `STRIPE_METER_EVENT_NAME` (Billing Meter event name), `STRIPE_PAST_DUE_GRACE_DAYS` (days a past due subscription keeps pro limits). Optional: `SEARCH_LOG_RETENTION_DAYS` (default 30), `STRIPE_WEBHOOK_RATE_LIMIT` (webhook requests per IP and minute, default 300), `STRIPE_EVENT_RETENTION_DAYS` (processed webhook events kept, default 90) | `envs/<env>.env` |
+| `SSO_ALLOW_INTERNAL_METADATA_HOSTS` (`true` only locally and in tests: lets the app fetch IdP metadata from the compose network, ADR 0035) | `envs/<env>.env` |
+| `MOCK_SAML_PRIVATE_KEY`, `MOCK_SAML_PUBLIC_KEY` (throwaway key and certificate of the mock IdP, ADR 0038) | the mock keys file, local and test |
 | `DB_HOST`, `REDIS_URL` | `envs/<env>.env` for local and test (compose services); platform for staging and production |
 | `SECRET_KEY_BASE`, `DB_USER`, `DB_PASSWORD`, `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | `envs/mock.env` for local and test; platform for staging and production |
 

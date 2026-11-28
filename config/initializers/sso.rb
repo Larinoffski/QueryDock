@@ -1,4 +1,4 @@
-# Enterprise SSO settings (ADR 0035, 0036).
+# Enterprise SSO settings (ADR 0035, 0036, 0037).
 Rails.application.configure do
   # Development and test fetch IdP metadata from the compose network (the mock IdP); everywhere
   # else the metadata host must resolve to a public address (ADR 0014: from the environment).
