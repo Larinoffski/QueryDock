@@ -1,0 +1,43 @@
+---
+es:
+  api_keys:
+    api_key:
+      active: Activa
+      ago: hace %{time}
+      never: Nunca
+      revoke: Revocar
+      revoke_confirm: "¿Revocar «%{name}»? Las aplicaciones que la usan dejarán de
+        funcionar de inmediato."
+      revoked: Revocada
+      unknown: "-"
+    create:
+      copied: "¡Copiada!"
+      copy: Copiar
+      created: Clave de API creada.
+      done: Hecho
+      key_label: Tu nueva clave «%{name}»
+      title: Copia tu clave de API ahora
+      warning: Esta es la única vez que se muestra la clave. Guárdala en un lugar
+        seguro; si la pierdes, crea una nueva.
+    destroy:
+      revoked: Clave de API revocada.
+    index:
+      actions: Acciones
+      create: Crear clave de API
+      created_by: Creada por
+      empty: Todavía no hay claves de API.
+      last_used: Último uso
+      lead: Las claves autentican las peticiones a la API de búsqueda. Solo se guarda
+        un prefijo visible; la clave completa se muestra una vez, al crearla.
+      name: Nombre
+      prefix: Prefijo
+      read_only: Solo los propietarios y administradores pueden crear o revocar claves.
+      scopes: Permisos
+      status: Estado
+      title: Claves de API
+    new:
+      cancel: Cancelar
+      lead: Ponle un nombre que te diga dónde se usa.
+      name_placeholder: Backend de producción
+      submit: Crear clave
+      title: Crear clave de API

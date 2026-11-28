@@ -1,0 +1,14 @@
+<tr id="<%= dom_id(api_key) %>">
+  <td class="px-6 py-3 font-medium text-gray-900"><%= api_key.name %></td>
+  <td class="px-3 py-3"><code class="text-gray-700"><%= api_key.prefix %>…</code></td>
+  <td class="px-3 py-3 text-gray-600"><%= api_key.scopes.join(", ") %></td>
+  <td class="px-3 py-3 text-gray-600"><%= api_key.created_by&.name || t("api_keys.api_key.unknown") %></td>
+  <td class="whitespace-nowrap px-3 py-3 text-gray-600"><%= api_key.last_used_at ? t("api_keys.api_key.ago", time: time_ago_in_words(api_key.last_used_at)) : t("api_keys.api_key.never") %></td>
+  <td class="px-3 py-3"><%= api_key.revoked? ? status_badge(t("api_keys.api_key.revoked"), :gray) : status_badge(t("api_keys.api_key.active"), :green) %></td>
+  <td class="px-6 py-3 text-right">
+    <% if Current.membership&.admin_or_owner? && !api_key.revoked? %>
+      <%= button_to t("api_keys.api_key.revoke"), api_key_path(api_key), method: :delete, class: "btn-danger",
+            form: { data: { turbo_confirm: t("api_keys.api_key.revoke_confirm", name: api_key.name) } } %>
+    <% end %>
+  </td>
+</tr>
