@@ -26,6 +26,16 @@
 #
 class StripeEvent < ApplicationRecord
   STALLED_AFTER = 1.minute
+  HANDLED_TYPES = %w[
+    checkout.session.completed customer.subscription.created customer.subscription.updated
+    customer.subscription.deleted invoice.paid invoice.payment_failed
+  ].freeze
+
+  # The event names no organization we know (yet). Raised so that the job retries: a customer id may
+  # be saved just after the event arrives.
+  class OrganizationNotFound < StandardError
+    def initialize(message = "organization not found") = super
+  end
 
   belongs_to :organization, optional: true
 
@@ -33,12 +43,14 @@ class StripeEvent < ApplicationRecord
   validates :event_type, :received_at, presence: true
 
   # Stores a verified event (the parsed webhook body) and returns the record, or nil when that
-  # event id was already received.
+  # event id was already received. The unique index decides; the validation is its early form.
   def self.receive(event)
-    return if exists?(stripe_event_id: event.fetch("id"))
-
     create!(stripe_event_id: event.fetch("id"), event_type: event.fetch("type"), payload: event, received_at: Time.current)
-  rescue ActiveRecord::RecordNotUnique # a concurrent delivery of the same event won the race
+  rescue ActiveRecord::RecordNotUnique
+    nil
+  rescue ActiveRecord::RecordInvalid => e
+    raise unless e.record.errors.of_kind?(:stripe_event_id, :taken)
+
     nil
   end
 
@@ -56,8 +68,7 @@ class StripeEvent < ApplicationRecord
     with_lock do
       next if processed_at
 
-      self.organization = resolve_organization
-      self.error = organization ? apply : "organization not found"
+      apply if HANDLED_TYPES.include?(event_type)
       update!(processed_at: Time.current)
     end
   rescue StandardError => e
@@ -65,24 +76,54 @@ class StripeEvent < ApplicationRecord
     raise
   end
 
+  # The retries are exhausted: stop for good and keep the reason (the table is the dead letter queue).
+  def give_up(error)
+    update!(processed_at: Time.current, error: "gave up: #{error.class}: #{error.message}".truncate(1_000))
+  end
+
   private
-    # Returns nil: the only error text is set above, for events that match no organization.
     def apply
+      customer_mismatch = nil
+      self.organization = resolve_organization { |candidate| customer_mismatch = candidate }
+      return record_customer_mismatch(customer_mismatch) if customer_mismatch
+
+      raise OrganizationNotFound unless organization
+
+      self.error = nil
       case event_type
       when "checkout.session.completed" then organization.sync_checkout_completed(object, at: occurred_at)
       when "customer.subscription.created", "customer.subscription.updated" then organization.sync_subscription(object, at: occurred_at)
-      when "customer.subscription.deleted" then organization.sync_subscription_deleted(object, at: occurred_at)
+      when "customer.subscription.deleted"
+        # Usage up to the end of the subscription is reported first; if that fails the event is retried.
+        organization.flush_usage
+        organization.sync_subscription_deleted(object, at: occurred_at)
       when "invoice.paid" then organization.sync_invoice_paid(object, at: occurred_at)
       when "invoice.payment_failed" then organization.sync_payment_failed(object, at: occurred_at)
       end
-      nil
     end
 
-    # The checkout session names the organization; everything else is found by its Stripe customer,
-    # with the organization id stored in the object's metadata as the fallback.
+    # The Stripe customer id names the organization. Without a match, the organization id the app
+    # itself put into the object (the checkout session's client_reference_id, else the metadata) is
+    # trusted only while the organization has no other Stripe customer; otherwise the block gets that
+    # organization and the event is rejected.
     def resolve_organization
-      Organization.find_by(id: object["client_reference_id"].presence) ||
-        Organization.find_by(stripe_customer_id: object["customer"].presence) ||
-        Organization.find_by(id: object.dig("metadata", "organization_id").presence)
+      customer = object["customer"].presence
+      by_customer = Organization.find_by(stripe_customer_id: customer) if customer
+      return by_customer if by_customer
+
+      id = event_type == "checkout.session.completed" ? object["client_reference_id"].presence : object.dig("metadata", "organization_id").presence
+      candidate = Organization.find_by(id:) if id
+      if candidate && customer && candidate.stripe_customer_id.present?
+        yield candidate
+        return nil
+      end
+      candidate
+    end
+
+    def record_customer_mismatch(candidate)
+      Rails.logger.warn("Stripe event #{stripe_event_id}: customer #{object['customer']} does not match organization #{candidate.id}")
+      AuditEvent.record("billing.customer_mismatch", subject: self, organization: candidate, actor: nil,
+        metadata: { event: stripe_event_id, customer: object["customer"], expected: candidate.stripe_customer_id })
+      self.error = "customer mismatch"
     end
 end
