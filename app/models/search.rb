@@ -30,4 +30,15 @@ class Search < ApplicationRecord
   belongs_to :api_key, optional: true
 
   validates :status, :http_status, :duration_ms, presence: true
+
+  scope :served, -> { where(status: "success") }
+  scope :latest, ->(count = 10) { order(id: :desc).limit(count) }
+
+  # A served search updates the organization's live dashboard (throttled, ADR 0033).
+  after_create_commit :refresh_dashboard, if: -> { status == "success" }
+
+  private
+    def refresh_dashboard
+      DashboardRefreshJob.enqueue_throttled(organization_id)
+    end
 end
