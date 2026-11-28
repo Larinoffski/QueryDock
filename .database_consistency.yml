@@ -1,0 +1,3 @@
+# Models versus schema. Runs in `make lint` (bundle exec database_consistency).
+configuration:
+  # Add `enabled: false` blocks per checker here only with a recorded reason.

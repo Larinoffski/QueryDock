@@ -1,0 +1,6 @@
+<%= turbo_frame_tag "about", class: "mt-8 block" do %>
+  <div class="rounded-lg border border-gray-200 p-6">
+    <p class="text-gray-700"><%= t(".body") %></p>
+    <%= link_to t(".back"), root_path, class: "mt-4 inline-block text-indigo-600 underline hover:text-indigo-500" %>
+  </div>
+<% end %>
