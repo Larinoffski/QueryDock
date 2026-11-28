@@ -19,11 +19,11 @@ The app reads only these (ADR 0014); all are required.
 
 | Variable | Where it comes from |
 |---|---|
-| `DEPLOY_ENV`, `RAILS_ENV`, `APP_HOSTS`, `DB_PORT`, `DB_NAME`, `STRIPE_API_BASE`, `API_RATE_LIMIT` (requests per key per window), `API_RATE_WINDOW_SECONDS` (per key and per organization window), `API_ORG_RATE_LIMIT` (per organization, all keys), `API_IP_RATE_LIMIT`, `API_IP_RATE_WINDOW_SECONDS` (per client IP, before authentication). Optional: `SEARCH_LOG_RETENTION_DAYS` (default 30) | `envs/<env>.env` |
+| `DEPLOY_ENV`, `RAILS_ENV`, `APP_HOSTS`, `DB_PORT`, `DB_NAME`, `STRIPE_API_BASE`, `API_RATE_LIMIT` (requests per key per window), `API_RATE_WINDOW_SECONDS` (per key and per organization window), `API_ORG_RATE_LIMIT` (per organization, all keys), `API_IP_RATE_LIMIT`, `API_IP_RATE_WINDOW_SECONDS` (per client IP, before authentication). `STRIPE_PRICE_PRO_BASE`, `STRIPE_PRICE_PRO_METERED` (Stripe price ids of the pro plan), `STRIPE_METER_EVENT_NAME` (Billing Meter event name), `STRIPE_PAST_DUE_GRACE_DAYS` (days a past due subscription keeps pro limits). Optional: `SEARCH_LOG_RETENTION_DAYS` (default 30) | `envs/<env>.env` |
 | `DB_HOST`, `REDIS_URL` | `envs/<env>.env` for local and test (compose services); platform for staging and production |
 | `SECRET_KEY_BASE`, `DB_USER`, `DB_PASSWORD`, `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | `envs/mock.env` for local and test; platform for staging and production |
 
-`APP_HOSTS` in `staging.env` and `production.env` holds placeholder domains: set the real ones before deploying.
+The Stripe ids in `staging.env` and `production.env` are placeholders (`price_replace_me`): set the real ones before deploying. `APP_HOSTS` in `staging.env` and `production.env` holds placeholder domains: set the real ones before deploying.
 
 `config/credentials.yml.enc` and the Rails master key are not used.
 

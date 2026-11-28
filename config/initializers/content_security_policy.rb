@@ -7,7 +7,8 @@ Rails.application.configure do
     policy.img_src     :self, :data
     policy.object_src  :none
     policy.base_uri    :self
-    policy.form_action :self
+    # Checkout and the Customer Portal are Stripe-hosted: the redirect after our form POST goes there.
+    policy.form_action :self, "https://checkout.stripe.com", "https://billing.stripe.com"
     policy.frame_ancestors :none
     policy.connect_src :self, *(Rails.env.development? ? [ "ws:", "wss:" ] : [ "wss:" ])
     policy.script_src  :self
