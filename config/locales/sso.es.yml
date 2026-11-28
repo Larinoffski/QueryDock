@@ -3,16 +3,17 @@ es:
   activerecord:
     attributes:
       sso_connection:
-        new_member_role: Rol por defecto
         email_domain: Dominio de correo
         enforce_sso: Exigir SSO
         idp_metadata_url: URL de metadatos del IdP
+        new_member_role: Rol por defecto
     errors:
       models:
         sso_connection:
           attributes:
             enforce_sso:
-              needs_working_connection: requiere un dominio verificado y los metadatos del IdP
+              needs_working_connection: requiere un dominio verificado y los metadatos
+                del IdP
             idp_metadata_url:
               invalid: debe ser una URL http(s)
   audit_events:
@@ -37,23 +38,28 @@ es:
       sso: Inicio de sesión único
   sessions:
     create:
-      sso_required: Tu organización exige inicio de sesión único. Usa "Iniciar sesión con SSO".
+      sso_required: Tu organización exige inicio de sesión único. Usa "Iniciar sesión
+        con SSO".
     new:
       sso: Iniciar sesión con SSO
   sso:
     assertions:
-      failed: Falló el inicio de sesión único. Inténtalo de nuevo o contacta a tu administrador.
-    password_refused: Tu organización exige inicio de sesión único para esta dirección de correo.
+      failed: Falló el inicio de sesión único. Inténtalo de nuevo o contacta a tu
+        administrador.
+    password_refused: Tu organización exige inicio de sesión único para esta dirección
+      de correo.
     sessions:
       create:
         continue: Continuar al proveedor de identidad
         lead: Te estamos redirigiendo a tu proveedor de identidad.
         throttled: Demasiados intentos. Inténtalo más tarde.
         title: Inicio de sesión único
-        unavailable: El inicio de sesión único no está configurado para esta dirección de correo.
+        unavailable: El inicio de sesión único no está configurado para esta dirección
+          de correo.
       new:
         email_address: Correo de trabajo
-        lead: Escribe tu correo de trabajo. Te llevamos al proveedor de identidad de tu organización.
+        lead: Escribe tu correo de trabajo. Te llevamos al proveedor de identidad
+          de tu organización.
         password_sign_in: Iniciar sesión con contraseña
         submit: Continuar
         title: Iniciar sesión con SSO
@@ -64,25 +70,35 @@ es:
     metadata_refreshed: Metadatos del IdP actualizados.
     save_first: Guarda primero la conexión.
     show:
-      new_member_role: Rol de los miembros nuevos
-      domain_hint: Solo las personas con una dirección de este dominio inician sesión por esta conexión. Un administrador de la plataforma verifica el dominio antes de que funcione.
+      domain_hint: Solo las personas con una dirección de este dominio inician sesión
+        por esta conexión. Un administrador de la plataforma verifica el dominio antes
+        de que funcione.
       email_domain: Dominio de correo
-      enforce_hint: Se rechazan el inicio de sesión con contraseña y el restablecimiento de contraseña para las direcciones del dominio. Los propietarios de la organización conservan la contraseña como acceso de emergencia.
+      enforce_hint: Se rechazan el inicio de sesión con contraseña y el restablecimiento
+        de contraseña para las direcciones del dominio. Los propietarios de la organización
+        conservan la contraseña como acceso de emergencia.
       enforce_sso: Exigir inicio de sesión único
-      idp_missing: Los metadatos del IdP aún no están cargados. Revisa la URL y actualiza los metadatos.
+      idp_missing: Los metadatos del IdP aún no están cargados. Revisa la URL y actualiza
+        los metadatos.
       idp_setup: Configuración del proveedor de identidad
-      idp_setup_hint: Introduce estos valores en tu proveedor de identidad (Okta, Microsoft Entra ID, Google Workspace) o importa la URL de metadatos.
-      idp_status: 'IdP %{entity_id}: %{certificates} certificado(s) de firma, metadatos obtenidos %{fetched}.'
+      idp_setup_hint: Introduce estos valores en tu proveedor de identidad (Okta,
+        Microsoft Entra ID, Google Workspace) o importa la URL de metadatos.
+      idp_status: 'IdP %{entity_id}: %{certificates} certificado(s) de firma, metadatos
+        obtenidos %{fetched}.'
       jit_enabled: Crear miembros en el primer inicio de sesión (JIT)
-      jit_hint: Una persona con una dirección del dominio que inicia sesión con el IdP se añade a esta organización con el rol de abajo.
-      lead: Permite que tus miembros inicien sesión con tu proveedor de identidad (SAML 2.0) y mantenlos sincronizados con SCIM.
+      jit_hint: Una persona con una dirección del dominio que inicia sesión con el
+        IdP se añade a esta organización con el rol de abajo.
+      lead: Permite que tus miembros inicien sesión con tu proveedor de identidad
+        (SAML 2.0) y mantenlos sincronizados con SCIM.
       metadata_url: URL de metadatos del IdP
+      new_member_role: Rol de los miembros nuevos
       refresh_metadata: Actualizar metadatos
       save: Guardar
       scim: Aprovisionamiento SCIM
       scim_base_url: URL base de SCIM
       scim_generate: Generar token SCIM
-      scim_hint: Tu proveedor de identidad crea, actualiza y desactiva miembros mediante SCIM. Usa esta URL base y un token bearer.
+      scim_hint: Tu proveedor de identidad crea, actualiza y desactiva miembros mediante
+        SCIM. Usa esta URL base y un token bearer.
       scim_rotate: Rotar token SCIM
       scim_rotate_confirm: El token actual deja de funcionar de inmediato. ¿Continuar?
       scim_token: Token SCIM
@@ -94,7 +110,9 @@ es:
       test_sign_in: Probar inicio de sesión
       title: Inicio de sesión único
       unverified: Dominio sin verificar
-      verification_hint: Un administrador de la plataforma debe verificar el dominio antes de que funcione el inicio de sesión (en producción es una comprobación DNS TXT).
+      verification_hint: Un administrador de la plataforma debe verificar el dominio
+        antes de que funcione el inicio de sesión (en producción es una comprobación
+        DNS TXT).
       verified: Dominio verificado
       verify_domain: Verificar dominio (administrador de la plataforma)
     update:

@@ -38,7 +38,7 @@ module SsoConnection::Provisioning
       membership
     end
   rescue ActiveRecord::RecordInvalid => error
-    raise Invalid.new(error.record.errors.full_messages.to_sentence, scim_type: "invalidValue")
+    raise_invalid(error)
   rescue ActiveRecord::RecordNotUnique
     raise Conflict.new("the user exists already", scim_type: "uniqueness")
   end
@@ -70,7 +70,7 @@ module SsoConnection::Provisioning
       membership
     end
   rescue ActiveRecord::RecordInvalid => error
-    raise Invalid.new(error.record.errors.full_messages.to_sentence, scim_type: "invalidValue")
+    raise_invalid(error)
   rescue ActiveRecord::RecordNotUnique
     raise Conflict.new("userName or externalId exists already", scim_type: "uniqueness")
   end
@@ -88,6 +88,14 @@ module SsoConnection::Provisioning
   end
 
   private
+    # A taken email or externalId is SCIM's 409 uniqueness error; anything else is a 400.
+    def raise_invalid(error)
+      errors = error.record.errors
+      raise Conflict.new(errors.full_messages.to_sentence, scim_type: "uniqueness") if errors.of_kind?(:scim_external_id, :taken) || errors.of_kind?(:email_address, :taken)
+
+      raise Invalid.new(errors.full_messages.to_sentence, scim_type: "invalidValue")
+    end
+
     def ensure_in_domain!(email)
       raise Invalid.new("userName must be an email address in #{email_domain}", scim_type: "invalidValue") unless email_in_domain?(email) && email.match?(URI::MailTo::EMAIL_REGEXP)
     end
