@@ -28,6 +28,7 @@ module Api
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           result, @cached = Serp.search(query)
           render json: payload(query, result, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
+          Usage.bill(organization, at:)
         rescue StandardError
           Usage.release(organization, api_key, at:)
           raise
