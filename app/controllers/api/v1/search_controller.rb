@@ -10,9 +10,9 @@ module Api
       # Per key, then per organization so that many keys do not multiply the throughput. Both count
       # every request, cached or not, no_cache included.
       rate_limit to: Rails.configuration.x.api.rate_limit, within: Rails.configuration.x.api.rate_window,
-        by: -> { Current.api_key.token_digest }, with: :key_rate_limited, store: Rails.cache, name: "key"
+        by: -> { Current.api_key.token_digest }, with: :key_rate_limited, store: RateLimitStore.new, name: "key"
       rate_limit to: Rails.configuration.x.api.org_rate_limit, within: Rails.configuration.x.api.rate_window,
-        by: -> { Current.organization.id }, with: :key_rate_limited, store: Rails.cache, name: "org"
+        by: -> { Current.organization.id }, with: :key_rate_limited, store: RateLimitStore.new, name: "org"
       around_action :record_search
 
       def show
