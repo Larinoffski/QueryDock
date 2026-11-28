@@ -59,7 +59,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          description: Not found (`not_found`): unknown path under `/api`, or a method other than GET on this path.
+          description: "Not found (`not_found`): unknown path under `/api`, or a method other than GET on this path."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
