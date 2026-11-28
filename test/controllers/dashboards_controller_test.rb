@@ -70,14 +70,44 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#dashboard_live", /Búsquedas este mes/
   end
 
-  test "subscribes to a stream signed for the current organization and locale" do
+  test "subscribes to an expiring stream signed for the organization, locale and role" do
     sign_in_as users(:alice)
 
     get dashboard_path
+    source = css_select("turbo-cable-stream-source").first
+    payload = Turbo.signed_stream_verifier.verified(source["signed-stream-name"], purpose: :organization_stream)
 
-    name = css_select("turbo-cable-stream-source").first["signed-stream-name"]
+    assert_equal "OrganizationStreamChannel", source["channel"]
+    assert_equal [ organizations(:acme).id, "organization:#{organizations(:acme).id}:dashboard:en:admin", "admin" ], payload.values_at("organization_id", "stream", "role")
+  end
 
-    assert_equal Turbo::StreamsChannel.signed_stream_name([ organizations(:acme), :dashboard, :en ]), name
-    assert_not_equal name, Turbo::StreamsChannel.signed_stream_name([ organizations(:globex), :dashboard, :en ])
+  test "a member gets the member stream and no upgrade link at the limit" do
+    sign_in_as users(:carol)
+    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 100)
+
+    get dashboard_path
+    payload = Turbo.signed_stream_verifier.verified(css_select("turbo-cable-stream-source").first["signed-stream-name"], purpose: :organization_stream)
+
+    assert_equal "member", payload["role"]
+    assert_select "#dashboard_live", /limit of your plan is reached/
+    assert_select "#dashboard_live a[href=?]", billing_path, count: 0
+  end
+
+  test "an owner sees the upgrade link at the limit" do
+    sign_in_as users(:alice)
+    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 100)
+
+    get dashboard_path
+
+    assert_select "#dashboard_live a[href=?]", billing_path
+  end
+
+  test "toasts wait in templates and the live region is empty at load" do
+    sign_in_as users(:alice)
+    post api_keys_path, params: { api_key: { name: "CI" } }
+    follow_redirect!
+
+    assert_select "[data-toasts-target=region]:empty"
+    assert_select "template[data-toasts-target=template] #notice[role=status]", "API key created."
   end
 end

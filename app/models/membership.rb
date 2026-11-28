@@ -30,6 +30,8 @@ class Membership < ApplicationRecord
   validates :user_id, uniqueness: { scope: :organization_id }
   validate :organization_keeps_an_owner, on: :update
   before_destroy :ensure_not_last_owner, prepend: true
+  # A removed member's open live pages stop receiving the organization's streams at once.
+  after_destroy_commit { user.disconnect_cable_connections }
 
   def admin_or_owner?
     admin? || owner?
