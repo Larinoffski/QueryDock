@@ -1,0 +1,16 @@
+---
+es:
+  layouts:
+    nav:
+      brand: QueryDock
+      locale_switcher: Idioma
+      main: Navegación principal
+      members: Miembros
+      new_organization: Nueva organización
+      organization: Organización
+      organization_settings: Ajustes de la organización
+      settings: Ajustes
+      sign_in: Iniciar sesión
+      sign_out: Cerrar sesión
+      sign_up: Regístrate
+      switch: Cambiar

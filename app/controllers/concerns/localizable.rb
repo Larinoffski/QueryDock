@@ -1,6 +1,6 @@
 # Picks the locale per request and runs the action inside it.
 #
-# Order: params[:locale] -> saved user preference (hook) -> Accept-Language -> default.
+# Order: params[:locale] -> saved user preference -> Accept-Language -> default.
 # The locale is kept in generated URLs only when it came from params. A locale negotiated from
 # the request headers makes the response vary on Accept-Language.
 module Localizable
@@ -31,9 +31,9 @@ module Localizable
       response.headers["Vary"] = [ response.headers["Vary"], "Accept-Language" ].compact_blank.join(", ")
     end
 
-    # Hook for the signed-in user's saved preference. The authentication layer overrides it; nil means "no preference".
+    # The signed-in user's saved preference; nil means "no preference".
     def saved_user_locale
-      nil
+      Current.user.locale.presence if authenticated?
     end
 
     # "es-MX,es;q=0.9,en;q=0.8" -> the first available language by descending q.
