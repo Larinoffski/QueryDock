@@ -4,7 +4,7 @@ SECRETS_FILE = $(SECRETS_DIR)/$(ENV).env
 export SECRETS_DIR
 
 # Files loaded for ENV, in load order (later wins): envs/<env>.env, envs/mock.env (local and test only), then the secrets file if present.
-ENV_FILES = envs/$(ENV).env $(if $(filter local test,$(ENV)),envs/mock.env) $(wildcard $(SECRETS_FILE))
+ENV_FILES = envs/$(ENV).env $(if $(filter local test load,$(ENV)),envs/mock.env) $(wildcard $(SECRETS_FILE))
 # Keys defined in those files. Compose gives shell variables precedence over --env-file, so these keys are
 # unset in the child environment: file values always win. Keys no file defines (CI secrets) pass through.
 ENV_FILE_KEYS = $(shell sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' $(ENV_FILES))

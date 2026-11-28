@@ -29,7 +29,11 @@ module Perf
     # Pro plan (no hard cap) so that the quota never refuses a load-test request.
     def find_or_create!
       guard!
-      Organization.find_or_create_by!(slug: SLUG) { |org| org.assign_attributes(name: "Load test", plan: "pro", country: "US") }
+      # Effective plan pro needs an active subscription status; without it the free hard cap (100) applies.
+      # No Stripe ids: ReportUsageJob skips organizations without a Stripe customer.
+      organization = Organization.find_or_create_by!(slug: SLUG) { |org| org.assign_attributes(name: "Load test", country: "US") }
+      organization.update!(plan: "pro", subscription_status: "active")
+      organization
     end
 
     # USERS users (one shared throwaway password digest, inserted in bulk) as members, the first as owner.
