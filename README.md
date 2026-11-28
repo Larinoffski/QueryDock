@@ -14,6 +14,8 @@ make build && make up
 
 Open http://localhost:3100. Health check: http://localhost:3100/up. `make logs` follows the logs, `make down` stops the stack.
 
+Demo data: `make seed`, then sign in at http://localhost:3100/session/new with `demo@example.com` / `Demo-Passw0rd` (owner of "Demo Org", member of "Second Org"). `admin@example.com` / `Admin-Passw0rd` is a platform admin (`users.admin`) who may open `/sidekiq` and `/pghero`; `owner@example.com` / `Owner-Passw0rd` owns "Second Org" (Spanish preference). Seeds also add faker members and a pending invitation.
+
 Local runs need no secrets: fake values come from `envs/mock.env`. Environments and secrets: [envs/README.md](envs/README.md). `make help` lists all targets.
 
 ## Project structure
@@ -33,11 +35,16 @@ Local runs need no secrets: fake values come from `envs/mock.env`. Environments 
 - `make hooks` installs the git pre-commit hook (RuboCop on staged files and `make lint`).
 - `make console`, `make sh`, `make db-prepare`, `make seed`, `make annotate`.
 - After changing the `Gemfile`, run `make build` (gems are baked into the dev image).
-- Development-only tools: `/sidekiq` (Sidekiq Web), `/pghero` (database health), the rack-mini-profiler badge on pages, the Bullet footer.
+- Development-only tools: `/sidekiq` (Sidekiq Web) and `/pghero` (database health), both visible only to signed-in platform admins (`users.admin`), the rack-mini-profiler badge on pages, the Bullet footer.
+- Mail in development is not delivered: Action Mailer writes files to `tmp/mails/` (password reset links are in there); no SMTP is configured.
+
+### Accounts and organizations
+
+Sign up creates a user, an organization they own and an owner membership in one transaction. Users may belong to several organizations; the current one is kept in the session (switcher in the navigation). Roles per membership: owner, admin, member (an organization always keeps one owner). Members page: change roles, remove members, invite by email: the invitation link is shown on the page, nothing is emailed. Tenant data is always reached through `Current.organization`, see ADR 0020.
 
 ### Internationalization
 
-English and Spanish through Rails I18n. The locale is chosen per request: `?locale=es`, then the signed-in user's saved preference, then the `Accept-Language` header, then English. Every user-facing string uses `t()`; keys live in `config/locales/en.yml` and `config/locales/es.yml` (split later as `config/locales/<area>.<locale>.yml`). `make lint` fails on missing or unused keys.
+English and Spanish through Rails I18n. The locale is chosen per request: `?locale=es`, then the signed-in user's saved preference (Settings page), then the `Accept-Language` header, then English. Every user-facing string uses `t()`; keys live in `config/locales/en.yml` and `config/locales/es.yml` (split later as `config/locales/<area>.<locale>.yml`). `make lint` fails on missing or unused keys.
 
 To add a locale (for example `fr`): add `config/locales/fr.yml` (and per-area files), add `:fr` to `config.i18n.available_locales` in `config/application.rb` and to `locales` in `config/i18n-tasks.yml`, run `make lint`.
 
