@@ -6,6 +6,16 @@ class InvitationAcceptancesControllerTest < ActionDispatch::IntegrationTest
     @token = @invitation.token
   end
 
+  test "a deactivated member is refused and never reactivated by an invitation" do
+    membership = organizations(:acme).all_memberships.create!(user: users(:dave), role: :member, deactivated_at: Time.current)
+    sign_in_as users(:dave)
+    post invitation_acceptance_path(@token)
+
+    assert_response :forbidden
+    assert_predicate membership.reload, :deactivated?
+    assert_nil @invitation.reload.accepted_at
+  end
+
   test "an invalid token is a 404" do
     get invitation_acceptance_path("nope")
 

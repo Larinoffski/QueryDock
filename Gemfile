@@ -26,6 +26,8 @@ gem "stripe"
 
 # HTML parsing for the in-house SERP algorithm
 gem "nokogiri"
+# SAML 2.0 service provider for enterprise SSO (ADR 0035). Keep current: it has had serious CVEs.
+gem "ruby-saml", "~> 1.18"
 
 # Redis client for Action Cable and the cache store (Sidekiq uses redis-client)
 gem "redis", ">= 4.0.1"

@@ -36,7 +36,10 @@ class Organization < ApplicationRecord
 
   enum :plan, PLANS.keys.index_with(&:itself), default: "free", validate: true
 
-  has_many :memberships, dependent: :delete_all
+  has_many :memberships, -> { active }, dependent: :delete_all
+  # Including memberships deactivated through SCIM: only the SCIM endpoints need them.
+  has_many :all_memberships, class_name: "Membership", dependent: :delete_all
+  has_one :sso_connection, dependent: :destroy
   has_many :users, through: :memberships
   has_many :invitations, dependent: :delete_all
   # Audit history is append-only and outlives the organization: the foreign key nulls organization_id.
