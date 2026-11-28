@@ -162,9 +162,9 @@ class Scim::UsersTest < ActionDispatch::IntegrationTest
       body = scim(:get, "/#{name}")
 
       assert_response :success, name
-      assert body["schemas"].present?
+      assert_predicate body["schemas"], :present?
     end
-    assert_equal true, scim(:get, "/ServiceProviderConfig").dig("patch", "supported")
+    assert scim(:get, "/ServiceProviderConfig").dig("patch", "supported")
   end
 
   # --- create ---
@@ -179,9 +179,12 @@ class Scim::UsersTest < ActionDispatch::IntegrationTest
     membership = @organization.memberships.find_by!(user:)
 
     assert_equal "New Hire", user.name
-    assert_equal "idp-new", membership.scim_external_id
-    assert_equal "member", membership.role
+    assert_equal [ "idp-new", "member" ], [ membership.scim_external_id, membership.role ]
     assert_nil User.authenticate_by(email_address: "new@acme.test", password: "")
+  end
+
+  test "create audits with the actor SCIM" do
+    scim(:post, "/Users", new_user)
     event = AuditEvent.where(action: "scim.user_created").last
 
     assert_equal "SCIM", event.metadata["actor"]
@@ -209,7 +212,7 @@ class Scim::UsersTest < ActionDispatch::IntegrationTest
     scim(:post, "/Users", new_user(active: false))
 
     assert_response :created
-    assert_equal false, JSON.parse(response.body)["active"]
+    refute JSON.parse(response.body)["active"]
     assert_not @organization.memberships.exists?(user: User.find_by!(email_address: "new@acme.test"))
   end
 
@@ -260,7 +263,7 @@ class Scim::UsersTest < ActionDispatch::IntegrationTest
     patch_user(@membership, [ { op: "replace", value: { active: false } } ])
 
     assert_response :success
-    assert_equal false, JSON.parse(response.body)["active"]
+    refute JSON.parse(response.body)["active"]
     assert_predicate @membership.reload, :deactivated?
     assert_equal "scim.user_deactivated", AuditEvent.where(organization: @organization).order(:id).last.action
   end

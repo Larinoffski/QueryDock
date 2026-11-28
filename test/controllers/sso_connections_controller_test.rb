@@ -35,8 +35,14 @@ class SsoConnectionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input#sp-acs-url[value=?]", sso_acs_url("acme")
     assert_select "input#scim-base-url[value=?]", "http://www.example.com/scim/v2"
     assert_select "[data-controller=clipboard]", minimum: 4
-    assert_select "a[href=?]", new_sso_path(email_address: "user@acme.test"), text: I18n.t("sso_connections.show.test_sign_in")
     assert_select "form[action=?]", verify_domain_sso_connection_path, count: 0
+  end
+
+  test "the page links to a test sign-in and the sidebar links to the page" do
+    sign_in_as @admin
+    get sso_connection_path
+
+    assert_select "a[href=?]", new_sso_path(email_address: "user@acme.test"), text: I18n.t("sso_connections.show.test_sign_in")
     assert_select "nav a[href=?]", sso_connection_path
   end
 
@@ -70,7 +76,7 @@ class SsoConnectionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_not_predicate connection, :verified?
     assert_equal IDP_ENTITY_ID, connection.idp_entity_id
-    assert connection.jit_enabled?
+    assert_predicate connection, :jit_enabled?
     assert_equal %w[sso.connection_created sso.metadata_refreshed], AuditEvent.where(organization: organizations(:globex)).order(:id).last(2).map(&:action)
   end
 
