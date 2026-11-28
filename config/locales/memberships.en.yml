@@ -7,6 +7,11 @@ en:
       body: This invitation link is invalid, expired or already used.
       home: Go to the home page
       title: Invitation not found
+    mismatch:
+      body: This invitation was sent to another email address than %{email}. Sign
+        out and use the invited account.
+      sign_out: Sign out
+      title: Wrong account
     show:
       accept: Accept invitation
       lead: "%{inviter} invited you as %{role}."
@@ -15,6 +20,7 @@ en:
       sign_up: Sign up
       signed_in_as: Signed in as %{email}.
       title: Join %{organization}
+      unknown_inviter: Someone
   invitations:
     create:
       created: Invitation created. Share the link below.

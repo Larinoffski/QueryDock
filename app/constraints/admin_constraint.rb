@@ -3,6 +3,6 @@
 class AdminConstraint
   def matches?(request)
     session_id = request.cookie_jar.signed[:session_id]
-    session_id.present? && Session.joins(:user).exists?(id: session_id, users: { admin: true })
+    session_id.present? && Session.active.joins(:user).exists?(id: session_id, users: { admin: true })
   end
 end

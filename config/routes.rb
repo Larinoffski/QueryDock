@@ -3,22 +3,15 @@
 # Routes for application:
 #                            Prefix Verb   URI Pattern                                                                                       Controller#Action
 #                       new_session GET    /session/new(.:format)                                                                            sessions#new
-#                      edit_session GET    /session/edit(.:format)                                                                           sessions#edit
-#                           session GET    /session(.:format)                                                                                sessions#show
-#                                   PATCH  /session(.:format)                                                                                sessions#update
-#                                   PUT    /session(.:format)                                                                                sessions#update
-#                                   DELETE /session(.:format)                                                                                sessions#destroy
+#                           session DELETE /session(.:format)                                                                                sessions#destroy
 #                                   POST   /session(.:format)                                                                                sessions#create
 #                  new_registration GET    /registration/new(.:format)                                                                       registrations#new
 #                      registration POST   /registration(.:format)                                                                           registrations#create
-#                         passwords GET    /passwords(.:format)                                                                              passwords#index
-#                                   POST   /passwords(.:format)                                                                              passwords#create
+#                         passwords POST   /passwords(.:format)                                                                              passwords#create
 #                      new_password GET    /passwords/new(.:format)                                                                          passwords#new
 #                     edit_password GET    /passwords/:token/edit(.:format)                                                                  passwords#edit
-#                          password GET    /passwords/:token(.:format)                                                                       passwords#show
-#                                   PATCH  /passwords/:token(.:format)                                                                       passwords#update
+#                          password PATCH  /passwords/:token(.:format)                                                                       passwords#update
 #                                   PUT    /passwords/:token(.:format)                                                                       passwords#update
-#                                   DELETE /passwords/:token(.:format)                                                                       passwords#destroy
 #                rails_health_check GET    /up(.:format)                                                                                     rails/health#show
 #                           pg_hero        /pghero                                                                                           PgHero::Engine
 #                       sidekiq_web        /sidekiq                                                                                          Sidekiq::Web
@@ -86,9 +79,9 @@
 require "sidekiq/web" if Rails.env.development?
 
 Rails.application.routes.draw do
-  resource :session
+  resource :session, only: %i[ new create destroy ]
   resource :registration, only: %i[ new create ]
-  resources :passwords, param: :token
+  resources :passwords, param: :token, only: %i[ new create edit update ]
 
   # Health check for load balancers and uptime monitors: 200 when the app boots, 500 otherwise.
   get "up" => "rails/health#show", as: :rails_health_check

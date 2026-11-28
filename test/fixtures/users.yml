@@ -15,7 +15,7 @@
 #
 #  index_users_on_email_address  (email_address) UNIQUE
 #
-<% password_digest = BCrypt::Password.create("password123", cost: 4) %>
+<% password_digest = BCrypt::Password.create("password1234", cost: 4) %>
 
 alice:
   name: Alice Owner

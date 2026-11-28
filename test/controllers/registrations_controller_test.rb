@@ -1,7 +1,7 @@
 require "test_helper"
 
 class RegistrationsControllerTest < ActionDispatch::IntegrationTest
-  PARAMS = { user: { name: "Eve", email_address: "eve@example.com", password: "password123", password_confirmation: "password123" }, organization_name: "Eve Inc" }.freeze
+  PARAMS = { user: { name: "Eve", email_address: "eve@example.com", password: "password1234", password_confirmation: "password1234" }, organization_name: "Eve Inc" }.freeze
 
   test "new" do
     get new_registration_path
@@ -65,5 +65,26 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal [ organizations(:acme) ], User.find_by!(email_address: "eve@example.com").organizations.to_a
     assert_includes organizations(:acme).audit_events.pluck(:action), "invitation.accepted"
+  end
+
+  test "with an invitation the email is forced to the invited one" do
+    invitation = organizations(:acme).invitations.create!(email: "eve@example.com", invited_by: users(:alice))
+
+    get new_registration_path(invitation_token: invitation.token)
+
+    assert_select "input[name='user[email_address]'][readonly]"
+
+    post registration_path, params: PARAMS.deep_merge(invitation_token: invitation.token, user: { email_address: "other@example.com" })
+
+    assert_nil User.find_by(email_address: "other@example.com")
+    assert_equal [ organizations(:acme) ], User.find_by!(email_address: "eve@example.com").organizations.to_a
+  end
+
+  test "passwords shorter than 12 characters are rejected" do
+    assert_no_difference "User.count" do
+      post registration_path, params: PARAMS.deep_merge(user: { password: "short-pass1", password_confirmation: "short-pass1" })
+    end
+    assert_response :unprocessable_entity
+    assert_select "input[name='user[password]'][minlength='12']"
   end
 end

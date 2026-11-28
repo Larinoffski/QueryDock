@@ -134,4 +134,19 @@ class MembershipsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_predicate foreign.reload, :owner?
   end
+
+  test "the mutation is rolled back when its audit event cannot be written" do
+    sign_in_as users(:bob)
+
+    with_class_method(AuditEvent, :record, ->(*, **) { raise ActiveRecord::StatementInvalid, "boom" }) do
+      assert_raises(ActiveRecord::StatementInvalid) do
+        patch member_path(memberships(:carol_acme)), params: { membership: { role: "admin" } }
+      end
+      assert_raises(ActiveRecord::StatementInvalid) do
+        delete member_path(memberships(:carol_acme))
+      end
+    end
+
+    assert_predicate memberships(:carol_acme).reload, :member?
+  end
 end

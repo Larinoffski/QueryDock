@@ -10,7 +10,7 @@
 #  role            :string           default("member"), not null
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
-#  invited_by_id   :bigint           not null
+#  invited_by_id   :bigint
 #  organization_id :bigint           not null
 #
 # Indexes
@@ -21,14 +21,17 @@
 #
 # Foreign Keys
 #
-#  fk_rails_...  (invited_by_id => users.id) ON DELETE => cascade
+#  fk_rails_...  (invited_by_id => users.id) ON DELETE => nullify
 #  fk_rails_...  (organization_id => organizations.id) ON DELETE => cascade
 #
 class Invitation < ApplicationRecord
+  class AlreadyAccepted < StandardError; end
+  class EmailMismatch < StandardError; end
+
   INVITABLE_ROLES = %w[member admin].freeze
 
   belongs_to :organization
-  belongs_to :invited_by, class_name: "User"
+  belongs_to :invited_by, class_name: "User", optional: true
 
   enum :role, INVITABLE_ROLES.index_with(&:itself), default: "member", validate: true
 
@@ -52,12 +55,23 @@ class Invitation < ApplicationRecord
     generate_token_for(:acceptance)
   end
 
-  # Creates the membership for the user and marks the invitation used, together.
+  def email_matches?(user)
+    user.email_address.casecmp?(email)
+  end
+
+  # Creates the membership for the user and marks the invitation used, together and audited.
+  # The row is locked so concurrent accepts cannot both succeed. Raises EmailMismatch when the user's
+  # email is not the invited one, AlreadyAccepted when the invitation was used.
   # Returns the membership (an existing one if the user already belongs to the organization).
   def accept!(user)
     transaction do
+      lock!
+      raise AlreadyAccepted if accepted_at
+      raise EmailMismatch unless email_matches?(user)
+
       membership = organization.memberships.find_or_create_by!(user: user) { |m| m.role = role }
       update!(accepted_at: Time.current)
+      AuditEvent.record("invitation.accepted", subject: self, metadata: { email: user.email_address }, organization: organization, actor: user)
       membership
     end
   end

@@ -7,6 +7,11 @@ es:
       body: Este enlace de invitación no es válido, ha caducado o ya se usó.
       home: Ir a la página de inicio
       title: Invitación no encontrada
+    mismatch:
+      body: Esta invitación se envió a otro correo distinto de %{email}. Cierra sesión
+        y usa la cuenta invitada.
+      sign_out: Cerrar sesión
+      title: Cuenta incorrecta
     show:
       accept: Aceptar invitación
       lead: "%{inviter} te invitó como %{role}."
@@ -15,6 +20,7 @@ es:
       sign_up: Regístrate
       signed_in_as: Sesión iniciada como %{email}.
       title: Unirse a %{organization}
+      unknown_inviter: Alguien
   invitations:
     create:
       created: Invitación creada. Comparte el enlace de abajo.
