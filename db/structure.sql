@@ -165,7 +165,9 @@ CREATE TABLE public.memberships (
     organization_id bigint NOT NULL,
     role character varying DEFAULT 'member'::character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    scim_external_id character varying,
+    deactivated_at timestamp(6) without time zone
 );
 
 
@@ -308,6 +310,50 @@ CREATE SEQUENCE public.sessions_id_seq
 --
 
 ALTER SEQUENCE public.sessions_id_seq OWNED BY public.sessions.id;
+
+
+--
+-- Name: sso_connections; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sso_connections (
+    id bigint NOT NULL,
+    organization_id bigint NOT NULL,
+    email_domain character varying NOT NULL,
+    verified_at timestamp(6) without time zone,
+    idp_metadata_url character varying NOT NULL,
+    idp_entity_id character varying,
+    idp_sso_url character varying,
+    idp_certificates text[] DEFAULT '{}'::text[] NOT NULL,
+    idp_metadata_fetched_at timestamp(6) without time zone,
+    enforce_sso boolean DEFAULT false NOT NULL,
+    jit_enabled boolean DEFAULT false NOT NULL,
+    new_member_role character varying DEFAULT 'member'::character varying NOT NULL,
+    scim_token_digest character varying,
+    scim_token_prefix character varying,
+    scim_token_generated_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: sso_connections_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sso_connections_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sso_connections_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.sso_connections_id_seq OWNED BY public.sso_connections.id;
 
 
 --
@@ -467,6 +513,13 @@ ALTER TABLE ONLY public.sessions ALTER COLUMN id SET DEFAULT nextval('public.ses
 
 
 --
+-- Name: sso_connections id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_connections ALTER COLUMN id SET DEFAULT nextval('public.sso_connections_id_seq'::regclass);
+
+
+--
 -- Name: stripe_events id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -557,6 +610,14 @@ ALTER TABLE ONLY public.searches
 
 ALTER TABLE ONLY public.sessions
     ADD CONSTRAINT sessions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sso_connections sso_connections_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_connections
+    ADD CONSTRAINT sso_connections_pkey PRIMARY KEY (id);
 
 
 --
@@ -661,6 +722,13 @@ CREATE INDEX index_memberships_on_organization_id ON public.memberships USING bt
 
 
 --
+-- Name: index_memberships_on_organization_id_and_scim_external_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_memberships_on_organization_id_and_scim_external_id ON public.memberships USING btree (organization_id, scim_external_id) WHERE (scim_external_id IS NOT NULL);
+
+
+--
 -- Name: index_memberships_on_user_id_and_organization_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -700,6 +768,27 @@ CREATE INDEX index_searches_on_organization_id_and_created_at ON public.searches
 --
 
 CREATE INDEX index_sessions_on_user_id ON public.sessions USING btree (user_id);
+
+
+--
+-- Name: index_sso_connections_on_email_domain; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_sso_connections_on_email_domain ON public.sso_connections USING btree (email_domain);
+
+
+--
+-- Name: index_sso_connections_on_organization_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_sso_connections_on_organization_id ON public.sso_connections USING btree (organization_id);
+
+
+--
+-- Name: index_sso_connections_on_scim_token_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_sso_connections_on_scim_token_digest ON public.sso_connections USING btree (scim_token_digest);
 
 
 --
@@ -751,6 +840,14 @@ ALTER TABLE ONLY public.usage_reports
 
 ALTER TABLE ONLY public.invitations
     ADD CONSTRAINT fk_rails_0fe4c14f0e FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
+
+
+--
+-- Name: sso_connections fk_rails_18d2294983; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sso_connections
+    ADD CONSTRAINT fk_rails_18d2294983 FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
 
 
 --
@@ -848,6 +945,8 @@ ALTER TABLE ONLY public.api_keys
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261128080001'),
+('20261128080000'),
 ('20261128070000'),
 ('20261128060002'),
 ('20261128060001'),

@@ -124,6 +124,27 @@ Rails.application.routes.draw do
   get "invitations/:token", to: "invitation_acceptances#show", as: :invitation_acceptance
   post "invitations/:token", to: "invitation_acceptances#create"
 
+  # Enterprise SSO: SP-initiated SAML sign-in, per-organization SP metadata and ACS (ADR 0035).
+  get "sso/new", to: "sso/sessions#new", as: :new_sso
+  post "sso", to: "sso/sessions#create", as: :sso
+  get "sso/:organization_slug/metadata", to: "sso/metadata#show", as: :sso_metadata
+  post "sso/:organization_slug/acs", to: "sso/assertions#create", as: :sso_acs
+  resource :sso_connection, path: "settings/sso", only: %i[ show update ] do
+    post :refresh_metadata
+    post :verify_domain
+    post :scim_token
+  end
+
+  # SCIM 2.0, authenticated with the organization's SCIM token (ADR 0036).
+  scope "scim/v2", module: "scim/v2", as: :scim do
+    get "ServiceProviderConfig", to: "discovery#service_provider_config"
+    get "ResourceTypes", to: "discovery#resource_types"
+    get "Schemas", to: "discovery#schemas"
+    resources :users, path: "Users", only: %i[ index show create destroy ]
+    patch "Users/:id", to: "users#update"
+    put "Users/:id", to: "users#replace"
+  end
+
   # JSON API, authenticated with API keys (see docs/api.md). Unknown API paths answer with a JSON 404.
   namespace :api do
     namespace :v1 do

@@ -371,6 +371,9 @@ GEM
       rubocop-performance (>= 1.24)
       rubocop-rails (>= 2.30)
     ruby-progressbar (1.13.0)
+    ruby-saml (1.18.1)
+      nokogiri (>= 1.13.10)
+      rexml
     rubyzip (3.7.0)
     securerandom (0.4.1)
     selenium-webdriver (4.54.0)
@@ -488,6 +491,7 @@ DEPENDENCIES
   rubocop-minitest
   rubocop-performance
   rubocop-rails-omakase
+  ruby-saml (~> 1.18)
   selenium-webdriver
   sidekiq
   sidekiq-cron
