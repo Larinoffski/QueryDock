@@ -10,7 +10,7 @@ class OrganizationsController < ApplicationController
     @organization = Organization.new(organization_params)
     if save_with_owner(@organization)
       switch_to @organization
-      redirect_to members_path, notice: t(".created")
+      redirect_to dashboard_path, notice: t(".created")
     else
       render :new, status: :unprocessable_entity
     end

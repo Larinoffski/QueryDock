@@ -1,6 +1,6 @@
 class RegistrationsController < ApplicationController
   allow_unauthenticated_access
-  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_registration_path, alert: t("registrations.create.throttled") }
+  rate_limit to: 10, within: 3.minutes, store: RateLimitStore.new, only: :create, with: -> { redirect_to new_registration_path, alert: t("registrations.create.throttled") }
   before_action :redirect_signed_in
   before_action :set_invitation
 
@@ -28,7 +28,7 @@ class RegistrationsController < ApplicationController
     end
 
     def redirect_signed_in
-      redirect_to members_path if authenticated?
+      redirect_to dashboard_path if authenticated?
     end
 
     def set_invitation

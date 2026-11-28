@@ -2,7 +2,7 @@
 en:
   errors:
     forbidden:
-      back: Back to members
+      back: Back to the dashboard
       body: Your role in this organization does not allow this.
       title: Not allowed
   locales:

@@ -2,7 +2,7 @@
 es:
   errors:
     forbidden:
-      back: Volver a miembros
+      back: Volver al panel
       body: Tu rol en esta organización no permite esta acción.
       title: No permitido
   locales:

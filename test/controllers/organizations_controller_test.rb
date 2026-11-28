@@ -12,10 +12,10 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal "ES", organization.country
     assert_predicate organization.memberships.sole, :owner?
-    assert_redirected_to members_path
+    assert_redirected_to dashboard_path
     follow_redirect!
 
-    assert_select "h1", /Carol Labs/
+    assert_select "p", /Usage and activity of Carol Labs/
   end
 
   test "create with a blank name renders errors" do

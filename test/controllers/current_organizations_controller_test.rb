@@ -13,7 +13,7 @@ class CurrentOrganizationsControllerTest < ActionDispatch::IntegrationTest
 
     patch current_organization_path, params: { organization_id: organizations(:globex).id }
 
-    assert_redirected_to members_path
+    assert_redirected_to dashboard_path
 
     get members_path
 
