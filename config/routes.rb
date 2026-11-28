@@ -31,8 +31,14 @@
 #                                   DELETE /members/:id(.:format)                                                                            memberships#destroy
 #                       invitations POST   /invitations(.:format)                                                                            invitations#create
 #                        invitation DELETE /invitations/:id(.:format)                                                                        invitations#destroy
+#                           billing GET    /billing(.:format)                                                                                billings#show
+#                  billing_checkout POST   /billing/checkout(.:format)                                                                       billing/checkouts#create
+#                    billing_portal POST   /billing/portal(.:format)                                                                         billing/portals#create
+#                   stripe_webhooks POST   /stripe/webhooks(.:format)                                                                        stripe_webhooks#create
 #             invitation_acceptance GET    /invitations/:token(.:format)                                                                     invitation_acceptances#show
 #                                   POST   /invitations/:token(.:format)                                                                     invitation_acceptances#create
+#                     api_v1_search GET    /api/v1/search(.:format)                                                                          api/v1/search#show
+#                               api        /api/*path(.:format)                                                                              api/errors#not_found
 #                             about GET    /about(.:format)                                                                                  home#about
 #                              root GET    /                                                                                                 home#index
 #  turbo_recede_historical_location GET    /recede_historical_location(.:format)                                                             turbo/native/navigation#recede
@@ -101,6 +107,14 @@ Rails.application.routes.draw do
   resource :current_organization, only: :update
   resources :members, controller: "memberships", only: %i[ index update destroy ]
   resources :invitations, only: %i[ create destroy ]
+
+  # Billing: the page, redirects to Stripe-hosted Checkout and Customer Portal, and Stripe's webhook.
+  resource :billing, only: :show
+  namespace :billing do
+    resource :checkout, only: :create
+    resource :portal, only: :create
+  end
+  post "stripe/webhooks", to: "stripe_webhooks#create", as: :stripe_webhooks
   get "invitations/:token", to: "invitation_acceptances#show", as: :invitation_acceptance
   post "invitations/:token", to: "invitation_acceptances#create"
 
