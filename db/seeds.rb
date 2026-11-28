@@ -52,7 +52,7 @@ if demo_org.searches.none?
   random = Random.new(7)
   queries = [ "coffee beans", "best running shoes", "weather madrid", "rails turbo streams", "cheap flights", "pasta recipe" ]
   rows = Array.new(140) do
-    at = random.rand(14.days).seconds.ago
+    at = random.rand(14 * 24 * 3600).seconds.ago
     status = random.rand < 0.9 ? [ "success", 200 ] : [ "invalid_parameter", 400 ]
     { organization_id: demo_org.id, engine: %w[google bing].sample(random:), q: queries.sample(random:), params: {}, status: status[0], http_status: status[1],
       duration_ms: 5 + random.rand(60), cached: random.rand < 0.4, created_at: at }

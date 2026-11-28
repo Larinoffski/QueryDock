@@ -18,6 +18,12 @@ export default class extends Controller {
     if (event.target === this.dialogTarget) this.close()
   }
 
+  // Before Turbo caches the page: close the dialog and drop what is in it (a revealed key).
+  clear() {
+    if (this.dialogTarget.open) this.dialogTarget.close()
+    this.reset()
+  }
+
   reset() {
     if (!this.hasFrameTarget) return
     this.frameTarget.removeAttribute("src")
