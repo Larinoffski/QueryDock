@@ -29,22 +29,22 @@ paths:
         - name: q
           in: query
           required: true
-          description: Search query, up to 256 characters.
+          description: Search query, up to 256 characters, without control characters.
           schema: { type: string, minLength: 1, maxLength: 256 }
         - name: page
           in: query
           schema: { type: integer, minimum: 1, maximum: 10, default: 1 }
         - name: country
           in: query
-          description: ISO 3166-1 alpha-2 country code; shapes the domains of the results.
+          description: ISO 3166-1 alpha-2 country code, case-insensitive (folded to lowercase and echoed in lowercase); shapes the domains of the results.
           schema: { type: string, pattern: "^[A-Za-z]{2}$", default: us }
         - name: language
           in: query
-          description: Language code such as `en`, `es` or `pt-BR`; shapes the wording. Unknown languages fall back to English.
+          description: Language code such as `en`, `es` or `pt-BR`, case-insensitive (folded to lowercase and echoed in lowercase); shapes the wording. Unknown languages fall back to English.
           schema: { type: string, pattern: "^[A-Za-z]{2}(-[A-Za-z]{2})?$", default: en }
         - name: no_cache
           in: query
-          description: Set to `true` to skip the one-hour response cache.
+          description: Set to `true` to skip the one-hour response cache. Accepts `true`, `false`, `1`, `0`. It still counts against the rate limits and the quota.
           schema: { type: boolean, default: false }
       responses:
         "200":
@@ -58,6 +58,11 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found (`not_found`): unknown path under `/api`, or a method other than GET on this path.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "429":
           description: Rate limit or monthly quota reached (`rate_limited` or `quota_exceeded`). `rate_limited` carries a `Retry-After` header.
           headers:
@@ -67,6 +72,8 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "500":
+          description: Unexpected server error. The body is not guaranteed to follow the Error schema.
 components:
   securitySchemes:
     bearerAuth:
