@@ -111,6 +111,31 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
+  test "a body over one megabyte is refused with 413 before it is read" do
+    huge = "x" * (StripeWebhooksController::MAX_BODY_BYTES + 1)
+
+    post stripe_webhooks_path, params: huge, headers: { "Content-Type" => "application/json", "Stripe-Signature" => stripe_signature(huge) }
+
+    assert_response :content_too_large
+    assert_equal 0, StripeEvent.count
+  end
+
+  test "a signed payload without id or type is a 400, not a 500" do
+    [ { "type" => "invoice.paid", "created" => 1 }, { "id" => "evt_1", "created" => 1 } ].each do |event|
+      post_stripe_event event
+
+      assert_response :bad_request
+    end
+  end
+
+  test "requests are rate limited per IP" do
+    limit = Rails.configuration.x.billing.webhook_rate_limit
+    limit.times { post_stripe_event @event }
+    post_stripe_event @event
+
+    assert_response :too_many_requests
+  end
+
   private
     def with_forgery_protection
       original = ActionController::Base.allow_forgery_protection

@@ -31,6 +31,33 @@ class StripeEventSimulatorTest < ActionDispatch::IntegrationTest
     assert_equal "canceled", StripeEventSimulator.new(@org, "customer.subscription.deleted").event.dig("data", "object", "status")
   end
 
+  test "refuses to run outside development and test" do
+    production = ActiveSupport::EnvironmentInquirer.new("production")
+
+    with_class_method(Rails, :env, -> { production }) do
+      assert_raises(StripeEventSimulator::Refused) { StripeEventSimulator.new(@org, "invoice.paid") }
+    end
+  end
+
+  test "refuses to run when Stripe is not the local stripe-mock" do
+    original = ENV["STRIPE_API_BASE"]
+    ENV["STRIPE_API_BASE"] = "https://api.stripe.com"
+
+    assert_raises(StripeEventSimulator::Refused) { StripeEventSimulator.new(@org, "invoice.paid") }
+  ensure
+    ENV["STRIPE_API_BASE"] = original
+  end
+
+  test "the task aborts when the simulator refuses" do
+    Rails.application.load_tasks unless Rake::Task.task_defined?("stripe:event")
+    original = ENV["STRIPE_API_BASE"]
+    ENV["STRIPE_API_BASE"] = "https://api.stripe.com"
+
+    assert_raises(SystemExit) { capture_io { run_task(TYPE: "invoice.paid", ORG: "acme") } }
+  ensure
+    ENV["STRIPE_API_BASE"] = original
+  end
+
   test "rejects an unknown type" do
     assert_raises(ArgumentError) { StripeEventSimulator.new(@org, "charge.refunded") }
   end
