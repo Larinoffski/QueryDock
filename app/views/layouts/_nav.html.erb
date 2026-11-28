@@ -12,6 +12,7 @@
           <noscript><%= form.submit t(".switch"), class: "btn-secondary" %></noscript>
         <% end %>
         <%= link_to t(".members"), members_path, class: "text-gray-700 hover:text-gray-900" %>
+        <%= link_to t(".billing"), billing_path, class: "text-gray-700 hover:text-gray-900" %>
         <% if Current.membership.admin_or_owner? %>
           <%= link_to t(".organization_settings"), edit_organization_path, class: "text-gray-700 hover:text-gray-900" %>
         <% end %>
