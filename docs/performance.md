@@ -133,12 +133,19 @@ interval per organization.
 about 54 MB, of which 61% in Nokogiri (markup builder 9.5 MB, HTML parse 8.5 MB, node and searchable 11.6 MB), 4.3 MB in the page generator;
 retained memory is 12.6 kB (no leak).
 
-### After the change (to fill in by the developer)
+### After the change (re-run 2026-11-29, same laptop and settings)
 
-| Run | Result |
-|---|---|
-| `make load` (RATE=200, 60 s) | TODO p50 / p95 / p99 / RPS |
-| `make profile` | TODO share of `XPathContext#evaluate` and `xpath_query_from_css_rule` |
+| Run | Before | After |
+|---|---|---|
+| `make load` (RATE=200, 60 s), all requests | 197.3 RPS, p50 4.9 / p95 11.8 / p99 25.7 ms, max 256.3 ms, 0% errors | 196.4 RPS, p50 4.7 / p95 11.1 / p99 19.6 ms, max 246.2 ms, 0% errors |
+| `make load`, cache hits (70%) | p50 4.1 / p95 8.8 / p99 21.5 ms | p50 4.0 / p95 7.8 / p99 14.7 ms |
+| `make load`, cache misses (30%) | p50 8.1 / p95 14.2 / p99 28.8 ms | p50 7.9 / p95 13.4 / p99 23.0 ms |
+| `make profile`, `XPathContext#evaluate` self time | 27.6% | 33.0% (CSS translation no longer in the top 20) |
+| `make bench`, `Serp.search` miss google / bing | 326.8 / 306.4 i/s | 327.9 / 287.5 i/s |
+| Audit log page query on 2M rows | 76.8 ms `COUNT(*)` + page query | 0.034 ms (countless, no `COUNT(*)`; the old count now measures 82.2 ms) |
+| `DashboardRefreshJob#perform` on 2M rows, warm chart cache | 86.8 ms, 3 queries | 11.3 ms, 2 queries (cold cache: 89.2 ms, 3 queries) |
+
+Reading: the load numbers are within run-to-run noise (single 60 s runs; p99 is the least stable figure), as expected — the hot API path was already fast and the parser change gave no measurable gain. The real wins are on the 2M-row organization: the audit log no longer counts all rows on every page, and the dashboard refresh no longer re-runs the 14-day aggregation (~100 ms) while the chart cache is warm. `XPathContext#evaluate` grew as a share only because the translation overhead it used to sit next to is gone; libxml2's XPath evaluation itself is now the floor of the miss path.
 
 ## Bottleneck and fix
 
