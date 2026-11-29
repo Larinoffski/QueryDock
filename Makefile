@@ -17,7 +17,7 @@ COMPOSE = env $(addprefix -u ,$(ENV_FILE_KEYS)) docker compose -f compose.yaml -
 RUN = $(COMPOSE) run --rm app
 
 .DEFAULT_GOAL := help
-.PHONY: help check-env config build up down ps logs sh console db-prepare seed api-key stripe-event test lint lint-staged fmt annotate hooks seed-volume bench profile load
+.PHONY: help check-env config build up down ps logs sh console db-prepare seed api-key stripe-event test lint lint-staged fmt annotate hooks seed-volume bench profile load terraform-validate terraform-fmt
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -115,3 +115,13 @@ load: ## k6 against the prod image: make load [RATE=200 DURATION=60s WEB_CONCURR
 	rc=0; $(COMPOSE) run --rm --no-deps -T k6 run /scripts/search.js || rc=$$?; \
 	{ echo; echo "== after the run"; docker stats --no-stream $$($(COMPOSE) ps -q); } >> tmp/perf/docker_stats.txt; \
 	cat tmp/perf/load.txt; exit $$rc
+
+# Infrastructure as code (ADR 0041). Validate only: nothing here plans or applies, and no AWS credentials are needed.
+TERRAFORM_IMAGE ?= hashicorp/terraform:1.14
+TERRAFORM = docker run --rm -v "$(CURDIR):/workspace" -w /workspace/infra/terraform --entrypoint sh $(TERRAFORM_IMAGE) -c
+
+terraform-validate: ## Check formatting and validate infra/terraform (pinned hashicorp/terraform image, no backend, no credentials)
+	$(TERRAFORM) 'terraform fmt -check -recursive && terraform init -backend=false -input=false && terraform validate'
+
+terraform-fmt: ## Format infra/terraform
+	$(TERRAFORM) 'terraform fmt -recursive'

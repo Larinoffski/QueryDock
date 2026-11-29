@@ -92,3 +92,11 @@ jobs:
         with:
           persist-credentials: false
       - run: make test ENV=test
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: make terraform-validate
