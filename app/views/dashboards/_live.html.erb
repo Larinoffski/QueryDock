@@ -1,7 +1,8 @@
 <%# Re-rendered in every locale by DashboardRefreshJob and swapped in over Turbo Streams. %>
 <% limit = organization.monthly_limit %>
-<% today = organization.searches_today %>
-<% days = organization.daily_search_counts %>
+<% stats = local_assigns.fetch(:stats) { organization.dashboard_stats } %>
+<% today = stats.today %>
+<% days = stats.days %>
 <% peak = [ days.map(&:last).max, 1 ].max %>
 <div id="dashboard_live" class="mt-8 space-y-8">
   <dl class="grid gap-4 lg:grid-cols-3">
@@ -77,7 +78,7 @@
           </tr>
         </thead>
         <tbody id="recent_searches" class="divide-y divide-gray-100">
-          <% searches = organization.latest_searches %>
+          <% searches = stats.latest %>
           <% searches.each do |search| %>
             <%= render "dashboards/search", search: search %>
           <% end %>
