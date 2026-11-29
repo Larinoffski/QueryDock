@@ -16,7 +16,7 @@ class AuditEventsController < ApplicationController
     events = events.where(actor_id: @actor_id) if @actor_id
     events = events.where(created_at: date(@from).beginning_of_day..) if date(@from)
     events = events.where(created_at: ..date(@to).end_of_day) if date(@to)
-    @pagy, @events = pagy(:offset, events)
+    @pagy, @events = pagy(:countless, events)
   end
 
   private

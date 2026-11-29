@@ -35,12 +35,13 @@ class DashboardRefreshJob < ApplicationJob
     Usage.redis.call("DEL", self.class.lock_key(organization_id))
     organization = Organization.find(organization_id)
     usage = Usage.count(organization)
+    stats = organization.dashboard_stats # once for all the renders below
     I18n.available_locales.each do |locale|
       I18n.with_locale(locale) do
         %w[admin member].each do |role|
           Turbo::StreamsChannel.broadcast_replace_to(
             OrganizationStreamChannel.stream_name(organization, :dashboard, locale, role), target: "dashboard_live",
-            partial: "dashboards/live", locals: { organization:, usage:, can_upgrade: role == "admin" }
+            partial: "dashboards/live", locals: { organization:, usage:, stats:, can_upgrade: role == "admin" }
           )
         end
       end

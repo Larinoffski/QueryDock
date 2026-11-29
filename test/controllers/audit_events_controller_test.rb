@@ -109,6 +109,19 @@ class AuditEventsControllerTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", 5
   end
 
+  test "paginating does not count the whole log" do
+    sign_in_as users(:alice)
+    30.times { |i| event("user.signed_in", at: i.minutes.ago) }
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] }
+
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get audit_events_path }
+
+    assert_response :success
+    assert_empty queries.grep(/COUNT\(\*\).*audit_events|audit_events.*COUNT\(\*\)/)
+    assert_select "nav[aria-label='Audit log pages'] a[href*='page=2']"
+  end
+
   test "the page is a Turbo Frame that advances the history" do
     sign_in_as users(:alice)
 
