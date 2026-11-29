@@ -32,9 +32,11 @@
           { "context": "pr-title" },
           { "context": "compose (local)" },
           { "context": "compose (test)" },
-          { "context": "compose (ci)" },
           { "context": "compose (staging)" },
-          { "context": "compose (production)" }
+          { "context": "compose (production)" },
+          { "context": "lint" },
+          { "context": "test" },
+          { "context": "terraform" }
         ]
       }
     }
