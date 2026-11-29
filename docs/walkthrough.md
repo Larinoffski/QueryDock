@@ -1,8 +1,8 @@
 # Walkthrough: see every feature working
 
-A hands-on tour. Each section has numbered steps, what you should see, and where the code lives. Everything runs locally in Docker with fake keys, no accounts and no secrets needed. Reference docs: [make.md](make.md), [api.md](api.md), [stripe.md](stripe.md), [performance.md](performance.md), [architecture.md](architecture.md).
+A hands-on tour. Each section has numbered steps, what you should see, and where the code lives. Everything runs locally in Docker with fake keys, no accounts and no secrets needed. Reference docs: [stack.md](stack.md), [features/](features/), [make.md](make.md), [api.md](api.md), [stripe.md](stripe.md), [performance.md](performance.md), [architecture.md](architecture.md).
 
-Contents: [Start](#start) | [Demo accounts](#demo-accounts) | [1 Home and i18n](#1-home-and-i18n) | [2 Accounts](#2-sign-up-sign-in-and-password-reset) | [3 Organizations](#3-organizations-roles-and-invitations) | [4 API keys](#4-api-keys) | [5 Search API](#5-search-api) | [6 Playground](#6-playground) | [7 Dashboard](#7-live-dashboard) | [8 Audit log](#8-audit-log) | [9 Billing](#9-billing) | [10 SSO](#10-single-sign-on) | [11 SCIM](#11-scim) | [12 Domain verification](#12-staff-domain-verification) | [13 Ops pages](#13-ops-pages) | [14 Quality](#14-quality-gates) | [15 Performance](#15-performance) | [16 Terraform](#16-terraform) | [Technology map](#technology-and-feature-map)
+Contents: [Start](#start) | [Demo accounts](#demo-accounts) | [1 Home and i18n](#1-home-and-i18n) | [2 Accounts](#2-sign-up-sign-in-and-password-reset) | [3 Organizations](#3-organizations-roles-and-invitations) | [4 API keys](#4-api-keys) | [5 Search API](#5-search-api) | [6 Playground](#6-playground) | [7 Dashboard](#7-live-dashboard) | [8 Audit log](#8-audit-log) | [9 Billing](#9-billing) | [10 SSO](#10-single-sign-on) | [11 SCIM](#11-scim) | [12 Domain verification](#12-staff-domain-verification) | [13 Ops pages](#13-ops-pages) | [14 Quality](#14-quality-gates) | [15 Performance](#15-performance) | [16 Terraform](#16-terraform) | [Technology and feature map](#technology-and-feature-map)
 
 ## Start
 
@@ -51,7 +51,7 @@ Where: `app/views/home/`, `app/controllers/concerns/localizable.rb`, `config/loc
 ## 2. Sign-up, sign-in and password reset
 
 1. Open http://localhost:3100/registration/new and create an account. One transaction creates the user, an organization and an owner membership; you land on the dashboard.
-2. Sign out from the user menu (sidebar), then sign in at `/session/new`. Wrong passwords are throttled (10 attempts in 15 minutes by IP and by email) and recorded in the audit log.
+2. Sign out from the user menu (sidebar), then sign in at `/session/new`. Sign-in attempts are throttled (10 per 3 minutes by IP, 10 per 15 minutes by email) and recorded in the audit log.
 3. Request a reset at http://localhost:3100/passwords/new. No mail is delivered in development: the message is written to `tmp/mails/`; open the newest file there and follow the link to `/passwords/<token>/edit`. Passwords need at least 12 characters.
 
 Where: `app/controllers/sessions_controller.rb`, `registrations_controller.rb`, `passwords_controller.rb`, `app/controllers/concerns/authentication.rb`, `app/models/user.rb`, `app/models/session.rb`. ADR: [0021](adr/0021-rails-built-in-authentication-instead-of-devise.md).
@@ -199,7 +199,7 @@ Where: `app/controllers/scim/v2/`, `app/models/sso_connection/scim.rb`, `app/mod
 
 An SSO domain works only after platform staff verify it (in production this would be a DNS TXT check).
 
-1. Sign in as `admin@example.com` and open http://localhost:3100/admin/sso-connections: the list of all organizations' SSO connections with a verify button. Other users get no access.
+1. Sign in as `admin@example.com` and open http://localhost:3100/admin/sso-connections: the pending domain claims of all organizations, each with a verify button. Other users get no access.
 2. As the Demo Org owner change the domain on `/settings/sso`: verification and "Require single sign-on" reset; verify again here (or in `make sh`: `bin/rails sso:verify_domain ORG=demo-org`).
 
 Where: `app/controllers/admin/sso_connections_controller.rb`, `lib/tasks/sso.rake`. ADR: [0036](adr/0036-sso-email-domains-are-verified-and-assertions-are-bound-to-the-domain.md).
@@ -222,7 +222,7 @@ make lint    # RuboCop, erb_lint, i18n-tasks, Brakeman, bundler-audit, database_
 make test    # unit, integration and system tests in the test stack, with coverage
 ```
 
-`make test` runs 626 tests and 18 system tests at 96.5% line coverage (SimpleCov minimum 90%). CI (`.github/workflows/ci.yml`) runs the same on `ENV=test` without secrets. `make check-env` proves env-file precedence and that mock keys cannot reach staging or production. ADR: [0018](adr/0018-code-quality-gates.md). Details: [make.md](make.md#quality).
+`make test` runs 627 tests and 18 system tests at 96.5% line coverage (SimpleCov minimum 90%). CI (`.github/workflows/ci.yml`) runs the same on `ENV=test` without secrets. `make check-env` proves env-file precedence and that mock keys cannot reach staging or production. ADR: [0018](adr/0018-code-quality-gates.md). Details: [make.md](make.md#quality).
 
 ## 15. Performance
 
@@ -249,7 +249,9 @@ Expect it to finish without errors. Read `infra/terraform/` (modules `network`, 
 
 ## Technology and feature map
 
-| Requirement | Where to look |
+Details per technology: [stack.md](stack.md). Details per feature: [features/](features/).
+
+| Topic | Where to look |
 |---|---|
 | Rails 8.1 / Ruby 3.4 | `Gemfile`, `Gemfile.lock` (Rails 8.1.4.1), `Dockerfile`, [ADR 0012](adr/0012-rails-8-1-on-ruby-3-4-monolith.md), Rails 8 `rate_limit` in `app/controllers/api/` |
 | Hotwire | Turbo Streams dashboard (`app/channels/organization_stream_channel.rb`, `app/jobs/dashboard_refresh_job.rb`), Turbo Frames (modals, `/about`), Stimulus in `app/javascript/controllers/`; http://localhost:3100/dashboard |
@@ -262,7 +264,7 @@ Expect it to finish without errors. Read `infra/terraform/` (modules `network`, 
 | SAML / SCIM / audit / permissions | `app/controllers/sso/`, `app/controllers/scim/v2/`, `app/models/audit_event.rb`, `app/controllers/concerns/role_authorization.rb`; sections 3, 8, 10, 11, 12 |
 | Usage-based billing | `app/jobs/report_usage_job.rb`, `app/models/usage_report.rb`, `/billing`, [ADR 0031](adr/0031-usage-reported-to-stripe-billing-meters.md) |
 | API playground and dashboard | http://localhost:3100/playground, http://localhost:3100/dashboard, `app/controllers/playgrounds_controller.rb` |
-| In-house algorithms | `app/models/serp/` (page generator, per-engine markup, Nokogiri parsers), Lua quota reserve in `app/models/usage.rb`, SAML flow state in `app/models/sso_connection/` |
+| Core algorithms | `app/models/serp/` (page generator, per-engine markup, Nokogiri parsers), Lua quota reserve in `app/models/usage.rb`, SAML flow state in `app/models/sso_connection/` |
 | Performance profiling | `perf/` (`bench.rb`, `profile.rb`, `k6/search.js`), [performance.md](performance.md), section 15 |
-| Native gems on arm64 | `Gemfile.lock` platform entries (`aarch64-linux`, `arm64-darwin`: nokogiri, pg), dev image with Chromium and `postgresql-client-18` running on arm64 (`Dockerfile`) |
+| Native gems (arm64 and x86_64) | `Gemfile.lock` platform entries (`aarch64-linux`, `arm64-darwin`: nokogiri, pg), dev image with Chromium and `postgresql-client-18` running on arm64 (`Dockerfile`) |
 | Security | `make lint` (Brakeman, bundler-audit), CSP in `config/initializers/`, hashed keys and tokens, SSRF guards in `app/models/sso_connection/idp_metadata.rb`, [ADRs 0004 to 0011](adr/) on secrets handling |

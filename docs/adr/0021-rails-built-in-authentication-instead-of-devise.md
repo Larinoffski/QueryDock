@@ -10,7 +10,7 @@ Accepted
 
 ## Context
 
-The app needs email and password sign-in, sessions, and password reset. Later stages add SAML login and SCIM provisioning for enterprise organizations.
+The app needs email and password sign-in, sessions, and password reset. Enterprise organizations later need SAML login and SCIM provisioning for enterprise organizations.
 
 ## Decision
 
