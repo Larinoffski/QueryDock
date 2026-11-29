@@ -21,7 +21,7 @@ A multi-tenant SERP API built as a Rails 8.1 monolith: organizations sign up, cr
 - SCIM 2.0 user provisioning with immediate deactivation; append-only audit log enforced by a database trigger
 
 **Quality, performance, infrastructure**
-- RuboCop, ERB lint, i18n-tasks, Brakeman, bundler-audit, database_consistency, 99% line coverage
+- RuboCop, ERB lint, i18n-tasks, Brakeman, bundler-audit, database_consistency, 96.5% line coverage
 - Benchmarks, stackprof and memory profiles, k6 load runs with measured fixes ([docs/performance.md](docs/performance.md))
 - Terraform layout for AWS ECS Fargate, RDS and ElastiCache, validated in CI ([infra/terraform](infra/terraform/README.md))
 
@@ -94,7 +94,7 @@ The index is in [docs/README.md](docs/README.md).
 ## Quality
 
 - `make lint` enforces RuboCop (rails-omakase plus performance and minitest cops), ERB lint, i18n-tasks (no missing or unused EN/ES keys), Brakeman, bundler-audit and database_consistency.
-- `make test` runs 626 tests and 18 system tests (headless Chromium) at about 99% line coverage, with a 90% minimum enforced by SimpleCov. Responses are validated against the OpenAPI schema; tenant isolation has its own test.
+- `make test` runs 626 tests and 18 system tests (headless Chromium) at 96.5% line coverage, with a 90% minimum enforced by SimpleCov. Responses are validated against the OpenAPI schema; tenant isolation has its own test.
 - CI runs the same checks without secrets (`ENV=test`) and a Terraform validation.
 
 Decisions and trade-offs are recorded in [docs/adr/](docs/adr/).
