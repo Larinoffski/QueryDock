@@ -114,7 +114,7 @@ Query plans for the load-test organization (2 M `audit_events`, 2 M `searches`, 
 | audit log page 1 | 0.12 ms | Incremental Sort over backward scan of `(organization_id, created_at)` |
 | audit log page 2500 (offset 50,000) | 14.5 ms | same, reads 50,020 index entries (the cost of offset pagination) |
 | audit log filtered by action, last 7 days | 0.05 / 0.03 ms | same index, stops at the limit |
-| audit log count (pagination) | 76.7 ms | Parallel Seq Scan: the organization owns every row, so no index can do better than reading the table |
+| audit log exact count (pagination, removed in the fix below) | 76.7 ms | Parallel Seq Scan: the organization owns every row, so no index can do better than reading the table |
 | audit log actor lookup (latest 5,000) | 1.5 ms | Hash Join over the index |
 | dashboard searches today | 5.7 ms | Aggregate over the index |
 | dashboard 14-day chart | 107.9 ms | Bitmap Heap Scan of 416 k rows (this organization has 30 k searches a day) |
@@ -160,12 +160,30 @@ Measured result (`make bench BENCH_TIME=5`, parser jobs, same session, before th
 | `Serp.search` miss google | 326.8 i/s | 334.4 i/s |
 | `Serp.search` miss bing | 306.4 i/s | 300.9 i/s |
 
-Honest reading: the gain is about 3% on google and none on bing, inside the benchmark's noise (+-3%). The per-call overhead in the
+Parser result, honest reading: no measurable gain; the difference is about 3% on google and none on bing, inside the benchmark's noise (+-3%). The per-call overhead in the
 probe is real, but at about 60 queries a page it is a few percent of the parse. The remaining cost is libxml2 evaluating the descendant and
 class-token (`contains(concat(...))`) predicates, and the Nokogiri object allocation, which a cache cannot remove. Dropping the `normalize-space` call from the class predicate (tried, no measurable gain) did not help either.
-The change is kept because it is small, covered, and removes a pure per-call cost, but it is not the fix that moves the load numbers.
+The change is kept because it is small, covered, and removes a pure per-call cost; it is recorded as no measurable gain.
 
-What would move them (not done, for the next iteration): at 70% hits the average request spends 4.1 ms in request overhead and 0.9 ms
-(30% x 3 ms) in `Serp.search`, so the request path outside the SERP is the larger lever: profile `make load` with `rack-mini-profiler`
-or `stackprof` in the app process, look at the `searches` insert and the Redis round trips per request (usage reserve, bill, rate limits), and
-the 2.8% cache compression (`compress: false` for the SERP entries costs about 1 KB each more in Redis).
+### Fix with a measured effect: audit-log pagination and dashboard stats
+
+The two slow queries of the 2 M-row organization (`make bench`, before then after, same machine):
+
+| | before | after |
+|---|---|---|
+| Audit log list: queries per request | `SELECT COUNT(*)` for the page count (Parallel Seq Scan, 76.8 ms) plus the page (0.03 ms) | the page only, `LIMIT 26` (0.03 ms, 4 buffers); the 77 ms count is gone |
+| `DashboardRefreshJob#perform`, chart cache empty | 89.7 ms, 3 queries on `searches` | 94.5 ms, 3 queries (unchanged: the first run fills the cache) |
+| `DashboardRefreshJob#perform`, every run within 60 s | 86.8 ms, 3 queries | 14.4 ms, 2 queries (today's count and latest searches) |
+
+- Audit log: `pagy(:countless, ...)` replaces the offset paginator, so no total is counted (ADR 0040); the list shows previous, current and next
+  page links. Cost no longer grows with the size of the log.
+- Dashboard: the job computes the stats once (`Organization#dashboard_stats`) and passes them to the four renders (2 locales x 2 roles); the partial
+  falls back to computing them itself on a page load. The per-day chart counts of the past days are cached 60 s per organization and UTC day
+  (`Rails.cache`), today is always live. The four renders were issuing 12 `searches` queries per run; Active Record's query cache already collapsed
+  them to 3, so the stats change saves little by itself; the cache is what removes the 85 ms chart query from every burst after the first
+  and from page loads.
+
+What would move the load numbers (not done): at 70% hits the average request spends 4.1 ms in request overhead and 0.9 ms
+(30% x 3 ms) in `Serp.search`, so the request path outside the SERP is the larger lever: profile `make load` with `stackprof` in the app
+process, look at the `searches` insert and the Redis round trips per request (usage reserve, bill, rate limits), and the 2.8% cache
+compression (`compress: false` for the SERP entries costs about 1 KB each more in Redis).

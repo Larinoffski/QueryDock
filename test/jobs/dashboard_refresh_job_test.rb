@@ -94,4 +94,32 @@ class DashboardRefreshJobTest < ActiveJob::TestCase
   test "a vanished organization is ignored" do
     assert_nothing_raised { DashboardRefreshJob.perform_now(0) }
   end
+
+  test "the stats are queried once per run, not once per locale and role" do
+    acme = organizations(:acme)
+    log_search(acme)
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?('FROM "searches"') }
+
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { DashboardRefreshJob.perform_now(acme.id) }
+
+    # today's count, the chart's past days and the latest searches
+    assert_equal 3, queries.size
+  end
+
+  test "the chart's past days are cached for a minute, today stays live" do
+    acme = organizations(:acme)
+    log_search(acme)
+    acme.daily_search_counts
+    log_search(acme)
+
+    counts = acme.daily_search_counts
+
+    assert_equal 2, counts.last.last
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("GROUP BY") }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { acme.daily_search_counts }
+
+    assert_empty queries
+  end
 end

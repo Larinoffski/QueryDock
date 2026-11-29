@@ -2,6 +2,7 @@
 # queries for the load-test organization. Run with bin/rails runner (development environment).
 # Writes tmp/perf/bench.txt (summary) and tmp/perf/bench_full.txt (everything). See docs/performance.md.
 require "benchmark/ips"
+require "benchmark"
 require "fileutils"
 require_relative "../lib/perf/load_org"
 
@@ -56,7 +57,8 @@ if organization
   explains = {
     "audit log page 1 (20 rows)" => audit.limit(20).to_sql,
     "audit log page 2500 (offset 50000)" => audit.limit(20).offset(50_000).to_sql,
-    "audit log count (pagination)" => organization.audit_events.select("COUNT(*)").to_sql,
+    "audit log page 1 (countless, limit 26)" => audit.limit(26).to_sql,
+    "audit log exact count (old pagination)" => organization.audit_events.select("COUNT(*)").to_sql,
     "audit log filtered by action" => audit.where(action: "user.signed_in").limit(20).to_sql,
     "audit log last 7 days" => audit.where(created_at: 7.days.ago..).limit(20).to_sql,
     "audit log actor filter lookup" => User.where(id: AuditEvent.where(organization_id: id).order(created_at: :desc).limit(AuditEventsController::ACTOR_LOOKBACK).select(:actor_id)).to_sql,
@@ -78,6 +80,22 @@ if organization
     buffers = plan.grep(/Buffers:/).first.to_s.strip
     summary << format("  %-36s %-12s %s | %s", name, execution, node, buffers)
   end
+
+  # One dashboard refresh (stats, three renders per locale and role): wall time and SELECTs on searches.
+  job = lambda do
+    selects = 0
+    ActiveRecord::Base.connection_pool.clear_query_cache # like a fresh job: the query cache is per executor run
+    callback = ->(*, payload) { selects += 1 if payload[:sql].include?('FROM "searches"') && !payload[:cached] }
+    seconds = ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { Benchmark.realtime { DashboardRefreshJob.perform_now(id) } }
+    [ seconds * 1000, selects ]
+  end
+  job.call # loads templates and warms the database buffers, not reported
+  Rails.cache.clear
+  cold = job.call
+  warm = Array.new(5) { job.call }.min_by(&:first)
+  summary << ""
+  summary << format("DashboardRefreshJob#perform for the organization: chart cache empty %.1f ms (%d queries on searches), best of 5 later runs %.1f ms (%d queries); SELECTs on searches served by the per-job query cache are not counted", *cold, *warm)
+  log.call summary.last
 else
   summary << ""
   summary << "No load-test organization: run `make seed-volume` first to include the query plans."

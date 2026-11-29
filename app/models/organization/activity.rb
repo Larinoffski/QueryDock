@@ -5,15 +5,31 @@ module Organization::Activity
 
   CHART_DAYS = 14
 
+  CHART_CACHE_TTL = 60.seconds
+
+  # Everything the live dashboard shows besides usage, queried once: the job computes it once for
+  # all its renders (locale and role variants) and passes it to the partial.
+  Stats = Data.define(:today, :days, :latest)
+
+  def dashboard_stats
+    today = searches_today
+    Stats.new(today:, days: daily_search_counts(today_count: today), latest: latest_searches)
+  end
+
   def searches_today
     searches.served.where(created_at: Time.now.utc.beginning_of_day..).count
   end
 
-  # [[date, count]] for the last `days` days, oldest first, zero-filled, from one grouped query.
-  def daily_search_counts(days: CHART_DAYS)
+  # [[date, count]] for the last `days` days, oldest first, zero-filled. The past days come from one
+  # grouped query cached for CHART_CACHE_TTL (key: organization and UTC day, so it rolls over at
+  # midnight); today is always live.
+  def daily_search_counts(days: CHART_DAYS, today_count: searches_today)
     today = Time.now.utc.to_date
-    counts = searches.served.where(created_at: (today - (days - 1)).beginning_of_day..).group("DATE(created_at)").count
-    (days - 1).downto(0).map { |ago| date = today - ago; [ date, counts.fetch(date, 0) ] }
+    since = (today - (days - 1)).beginning_of_day
+    counts = Rails.cache.fetch("dashboard:chart:#{id}:#{today}:#{days}", expires_in: CHART_CACHE_TTL) do
+      searches.served.where(created_at: since...today.beginning_of_day).group("DATE(created_at)").count
+    end
+    (days - 1).downto(0).map { |ago| date = today - ago; [ date, ago.zero? ? today_count : counts.fetch(date, 0) ] }
   end
 
   def latest_searches(count = 10)
