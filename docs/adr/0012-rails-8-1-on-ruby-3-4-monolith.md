@@ -10,7 +10,7 @@ Accepted
 
 ## Context
 
-The product is a small SERP API with a Hotwire dashboard, billing and enterprise SSO. The team is small and the job description it mirrors is a Rails stack.
+The product is a small SERP API with a Hotwire dashboard, billing and enterprise SSO. The team is small and Rails is the stack it knows best.
 
 ## Decision
 

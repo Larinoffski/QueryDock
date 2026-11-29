@@ -10,7 +10,7 @@ Accepted
 
 ## Context
 
-The app (Rails web, Sidekiq worker, PostgreSQL, Redis, S3 files) runs locally in Compose. The target platform is AWS with Terraform, so the repository should show how the same containers would be deployed there. The demo has no AWS account: nothing can be planned or applied, so the code must be checkable offline and in CI.
+The app (Rails web, Sidekiq worker, PostgreSQL, Redis, S3 files) runs locally in Compose. The target platform is AWS and Terraform, so the repository shows how the same containers would be deployed there. The demo has no AWS account: nothing can be planned or applied, so the code must be checkable offline and in CI.
 
 ## Decision
 
@@ -23,9 +23,9 @@ The app (Rails web, Sidekiq worker, PostgreSQL, Redis, S3 files) runs locally in
 ## Alternatives considered
 
 - EC2 with an autoscaling group: cheaper at scale and more control, but hosts to patch, capacity to manage and more Terraform for the same result.
-- Kamal on plain servers: simple and cheap, but not the AWS and Terraform skills this project demonstrates, and it gives no managed database, network layout or IAM model.
+- Kamal on plain servers: simple and cheap, but it gives no managed database, network layout or IAM model.
 - ECS on Fargate through a community Terraform module: shorter, but hides the resources a reader should be able to see; small local modules stay readable.
-- Pulumi or CDK: a good fit in general, but Terraform is provider-neutral and widely known.
+- Pulumi or CDK: a good fit in general, but Terraform is the more widely used and readable choice for a reference layout.
 
 ## Consequences
 
