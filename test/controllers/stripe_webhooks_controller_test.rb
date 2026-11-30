@@ -22,6 +22,16 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_nil stored.processed_at
   end
 
+  test "requests over the per-IP limit are refused before anything is stored" do
+    limit = Rails.configuration.x.billing.webhook_rate_limit
+
+    assert_no_difference "StripeEvent.count" do
+      (limit + 1).times { post stripe_webhooks_path, params: "{}", headers: { "Content-Type" => "application/json" } }
+    end
+
+    assert_response :too_many_requests
+  end
+
   test "needs neither a session nor a CSRF token, whatever the user agent" do
     with_forgery_protection do
       post_stripe_event @event

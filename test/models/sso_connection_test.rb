@@ -24,9 +24,10 @@ require "test_helper"
 #
 # Indexes
 #
-#  index_sso_connections_on_email_domain       (email_domain) UNIQUE
-#  index_sso_connections_on_organization_id    (organization_id) UNIQUE
-#  index_sso_connections_on_scim_token_digest  (scim_token_digest) UNIQUE
+#  index_sso_connections_on_email_domain           (email_domain)
+#  index_sso_connections_on_organization_id        (organization_id) UNIQUE
+#  index_sso_connections_on_scim_token_digest      (scim_token_digest) UNIQUE
+#  index_sso_connections_on_verified_email_domain  (email_domain) UNIQUE WHERE (verified_at IS NOT NULL)
 #
 # Foreign Keys
 #
