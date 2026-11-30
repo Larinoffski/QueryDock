@@ -29,8 +29,8 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     get dashboard_path
 
     assert_response :success
-    assert_select "#usage-count", /42\s+of 100 this month/
-    assert_select "[role=progressbar][aria-valuenow=42]"
+    assert_select "#usage-count", /42\s+of 250 this month/
+    assert_select "[role=progressbar][aria-valuenow=17]"
     assert_select "#dashboard-plan", "Free"
     assert_select "#searches-today", "1"
     assert_select "#recent_searches tr", 2
@@ -53,7 +53,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
   test "pro plan over the included amount shows the overage" do
     sign_in_as users(:alice)
     organizations(:acme).update!(plan: "pro", subscription_status: "active")
-    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 5_100)
+    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 10_100)
 
     get dashboard_path
 
@@ -83,7 +83,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
 
   test "a member gets the member stream and no upgrade link at the limit" do
     sign_in_as users(:carol)
-    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 100)
+    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 250)
 
     get dashboard_path
     payload = Turbo.signed_stream_verifier.verified(css_select("turbo-cable-stream-source").first["signed-stream-name"], purpose: :organization_stream)
@@ -95,7 +95,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
 
   test "an owner sees the upgrade link at the limit" do
     sign_in_as users(:alice)
-    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 100)
+    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 250)
 
     get dashboard_path
 

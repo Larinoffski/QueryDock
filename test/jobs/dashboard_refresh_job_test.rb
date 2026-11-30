@@ -80,7 +80,7 @@ class DashboardRefreshJobTest < ActiveJob::TestCase
   test "each stream is rendered in its language and for its role" do
     acme = organizations(:acme)
     acme.update!(plan: "free")
-    Usage.redis.call("SET", Usage.organization_key(acme, Time.now.utc), 100)
+    Usage.redis.call("SET", Usage.organization_key(acme, Time.now.utc), 250)
     DashboardRefreshJob.perform_now(acme.id)
     stream = ->(locale, role) { broadcasts(OrganizationStreamChannel.stream_name(acme, :dashboard, locale, role)).last }
 

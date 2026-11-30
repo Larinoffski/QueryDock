@@ -111,7 +111,7 @@ for i in $(seq 1 70); do curl -s -o /dev/null -w "%{http_code} " -H "Authorizati
 # 200 ... 200 429 429 ...   the 429 body has code rate_limited and a Retry-After header
 ```
 
-Quota: the free plan has a hard cap of 100 searches a month (429 `quota_exceeded`); Demo Org starts on free, so about 100 of your requests will succeed until you upgrade (section 9). The playground and API share this counter.
+Quota: the free plan has a hard cap of 250 searches a month (429 `quota_exceeded`); Demo Org starts on free, so about 250 of your requests will succeed until you upgrade (section 9). The playground and API share this counter.
 
 Where: `app/controllers/v1/`, `app/models/serp/` (generator, markup, parsers, query), `app/models/serp/execution.rb`, `app/models/usage.rb`, `app/models/rate_limit_store.rb`, `app/models/search.rb`, `docs/openapi.yaml` (checked against real responses by a test). ADRs: [0024](adr/0024-serp-pages-generated-locally-and-parsed.md), [0025](adr/0025-usage-metering-in-redis-per-organization-per-month.md), [0026](adr/0026-serp-cache-shared-across-tenants-usage-counted-per-request.md), [0027](adr/0027-json-errors-with-a-stable-code-and-a-translated-message.md), [0028](adr/0028-search-log-retention-and-no-raw-queries-in-request-logs.md).
 
@@ -144,14 +144,14 @@ Where: `app/controllers/audit_events_controller.rb`, `app/models/audit_event.rb`
 
 Stripe is replaced by `stripe-mock` (no payment pages, no webhooks), and `make stripe-event` plays Stripe's part. Background: [stripe.md](stripe.md).
 
-1. Sign in as `demo@example.com`, open http://localhost:3100/billing: plan Free, usage against 100.
+1. Sign in as `demo@example.com`, open http://localhost:3100/billing: plan Free, usage against 250.
 2. Click "Upgrade to Pro": the app creates a customer and a Checkout Session in stripe-mock and redirects (303) to a fake `checkout.stripe.com` URL. That page does not exist; go back.
 3. Send what Stripe would send after payment, then reload `/billing`:
 
 ```sh
 make stripe-event TYPE=checkout.session.completed ORG=demo-org
 make stripe-event TYPE=customer.subscription.updated ORG=demo-org
-# /billing: plan Pro, status Active, usage against 5,000 included
+# /billing: plan Pro, status Active, usage against 10,000 included
 make stripe-event TYPE=invoice.payment_failed ORG=demo-org                          # past due: grace-period banner
 make stripe-event TYPE=customer.subscription.updated ORG=demo-org STATUS=active     # back to active
 make stripe-event TYPE=customer.subscription.deleted ORG=demo-org                   # canceled: Free again

@@ -13,7 +13,7 @@ A request passes these steps in order. Code: `app/controllers/v1/base_controller
 3. **Scope.** The key must carry the `search` scope, else 403 `forbidden` (the playground's internal key has only `playground`).
 4. **Key and organization rate limits** (`V1::ResultsController`). Per key (`API_RATE_LIMIT` per `API_RATE_WINDOW_SECONDS`) and per organization across all its keys (`API_ORG_RATE_LIMIT`, same window). Every request counts, cached or not, `no_cache` included. The counters live in `Rails.cache` (Redis) through `RateLimitStore`, which **fails open**: if Redis is down the request is let through and the failure is logged and reported.
 5. **Parameters** (`Serp::Query.from_params`). Validated and normalized: `source` `google` or `bing`, `query` up to 256 characters without control characters, `page` 1 to 10, `country` two letters, `language` such as `en` or `pt-br`, `no_cache` strictly boolean. Invalid: 400 `invalid_parameter`. The query is lowercased and squished, so `"Coffee  Beans "` and `coffee beans` are one cache entry.
-6. **Quota reserve** (`Serp::Execution`, `Usage.reserve`). One Lua script checks the hard cap and increments the organization and key counters atomically. Free organizations have a hard cap of 100 a month, so the 101st search gets 429 `quota_exceeded` and nothing is counted. Pro has no hard cap (5,000 included, overage is billed). The limit follows `effective_plan` ([billing.md](billing.md#plans-and-the-effective-plan)).
+6. **Quota reserve** (`Serp::Execution`, `Usage.reserve`). One Lua script checks the hard cap and increments the organization and key counters atomically. Free organizations have a hard cap of 250 a month, so the 251st search gets 429 `quota_exceeded` and nothing is counted. Pro has no hard cap (10,000 included, overage is billed). The limit follows `effective_plan` ([billing.md](billing.md#plans-and-the-effective-plan)).
 7. **Cache** (`Serp.search`). Key `serp:<source>:<normalized query>:<page>:<country>:<language>`, no organization id, TTL one hour, shared by all tenants because a results page is public data ([ADR 0026](../adr/0026-serp-cache-shared-across-tenants-usage-counted-per-request.md)). A hit skips generation. `no_cache=true` skips the read and refreshes the entry.
 8. **Generator and parsers** (miss only). `Serp::PageGenerator` renders deterministic HTML for the engine (`Serp::Markup::Google` or `Bing`), seeded from a digest of the query; `Serp::Parsers::Google` or `Bing` parse it with Nokogiri into organic results, ads, questions, related searches and pagination ([ADR 0024](../adr/0024-serp-pages-generated-locally-and-parsed.md)). No external HTTP happens anywhere.
 9. **Response and billing counter.** The payload (`request`, `results`, `info` and `pagination`, built in `Serp::Execution`) is rendered, then `Usage.bill` increments the `billable:` counter. If anything between reserve and bill raised, `Usage.release` undoes the reservation, so only served searches count and the billable counter never goes down.
@@ -46,7 +46,7 @@ Errors are `V1::Error` values with a stable English `code` and a message transla
 | `SEARCH_LOG_RETENTION_DAYS` | Retention of `Search` rows, default 30 (see the note in [operations.md](operations.md#configuration-variables)) |
 | `REDIS_URL` | Cache, rate limits and counters |
 
-Plan limits are in code (`Organization::PLANS`: free 100 with a hard cap, pro 5,000 included). The cache TTL (`Serp::CACHE_TTL`, one hour) is also code. Values per environment: `envs/*.env`.
+Plan limits are in code (`Organization::PLANS`: free 250 with a hard cap, pro 10,000 included). The cache TTL (`Serp::CACHE_TTL`, one hour) is also code. Values per environment: `envs/*.env`.
 
 ## How to verify by hand
 
@@ -59,7 +59,7 @@ curl -s -H "Authorization: Bearer $KEY" "http://localhost:3100/v1/results?source
 - Repeat the same command: `request.cached` turns `true`; add `&no_cache=true` and it is `false` again.
 - `source=yahoo` returns 400 `invalid_parameter`; with `-H "Accept-Language: es"` the message is Spanish; no key returns 401; `/v1/nope` returns a JSON 404.
 - Local limit: send 70 requests in a loop ([walkthrough.md](../walkthrough.md#5-search-api)): the 61st answers 429 `rate_limited` with `Retry-After`.
-- Quota: Demo Org is on the free plan; after 100 successful searches in a month the answer is 429 `quota_exceeded`. Counters: `make console`, then `Usage.count(Organization.find_by(slug: "demo-org"))` and `Usage.billable_count(Organization.find_by(slug: "demo-org"))`.
+- Quota: Demo Org is on the free plan; after 250 successful searches in a month the answer is 429 `quota_exceeded`. Counters: `make console`, then `Usage.count(Organization.find_by(slug: "demo-org"))` and `Usage.billable_count(Organization.find_by(slug: "demo-org"))`.
 - Log: http://localhost:3100/dashboard shows the request in "latest requests".
 
 ## Tests
