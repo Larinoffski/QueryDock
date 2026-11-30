@@ -14,7 +14,7 @@ The product is a SERP API, and its core is turning an engine's results page into
 
 ## Decision
 
-`Serp::PageGenerator` renders an HTML results page for a `Serp::Query` (engine, q, page, country, language) from an RNG seeded with a digest of those values, so a page is reproducible byte for byte. Google-like and Bing-like pages have different structure and class names (`Serp::Markup::Google`, `Serp::Markup::Bing`); country changes domains, language changes wording. `Serp::Parsers::Google` and `Serp::Parsers::Bing` parse them with Nokogiri into one normalized structure (organic results, ads, related questions, related searches, pagination). No code path performs external HTTP; WebMock blocks it in tests. Parsers are tested with golden files and a generator-to-parser round-trip property test.
+`Serp::PageGenerator` renders an HTML results page for a `Serp::Query` (source, query, page, country, language) from an RNG seeded with a digest of those values, so a page is reproducible byte for byte. Google-like and Bing-like pages have different structure and class names (`Serp::Markup::Google`, `Serp::Markup::Bing`); country changes domains, language changes wording. `Serp::Parsers::Google` and `Serp::Parsers::Bing` parse them with Nokogiri into one normalized structure (organic results, ads, questions, related searches, pagination). No code path performs external HTTP; WebMock blocks it in tests. Parsers are tested with golden files and a generator-to-parser round-trip property test.
 
 ## Alternatives considered
 

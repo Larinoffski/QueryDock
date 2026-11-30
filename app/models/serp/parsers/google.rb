@@ -11,26 +11,27 @@ module Serp
 
         def organic(node)
           anchor = one(node, "a")
-          { title: clean(one(node, "h3")), link: unwrap(anchor&.[]("href")), displayed_link: clean(one(node, "cite")), snippet: clean(one(node, ".VwiC3b")) }
+          { title: clean(one(node, "h3")), url: unwrap(anchor&.[]("href")), display_url: clean(one(node, "cite")), snippet: clean(one(node, ".VwiC3b")) }
         end
 
         def ad_nodes = all(@doc, "#tads .uEierd")
 
         def ad(node)
-          { title: clean(one(node, "[role=heading]")), link: one(node, "a")&.[]("href"), displayed_link: clean(one(node, ".x2VHCd")), description: clean(one(node, ".MUxGbd")) }
+          { title: clean(one(node, "[role=heading]")), url: one(node, "a")&.[]("href"), display_url: clean(one(node, ".x2VHCd")), snippet: clean(one(node, ".MUxGbd")) }
         end
 
-        def related_questions
+        def questions
           all(@doc, ".related-question-pair").map do |node|
-            { question: node["data-q"], snippet: clean(one(node, ".hgKElc")), title: clean(one(node, ".wDYxhc a h3")), link: one(node, ".wDYxhc a")&.[]("href") }
+            { question: node["data-q"], answer: clean(one(node, ".hgKElc")), url: one(node, ".wDYxhc a")&.[]("href") }
           end
         end
 
-        def related_searches = all(@doc, "#botstuff a.k8XOCe").map { |node| clean(node) }
+        def related = all(@doc, "#botstuff a.k8XOCe").map { |node| clean(node) }
 
         def pagination
-          other = all(@doc, "table.AaVjTc td a.fl").to_h { |node| [ clean(node), node["href"] ] }
-          { current: digits(one(@doc, "td.YyVfkd")&.text).nonzero? || 1, next: one(@doc, "a#pnnext")&.[]("href"), other_pages: other }
+          page = digits(one(@doc, "td.YyVfkd")&.text).nonzero? || 1
+          others = all(@doc, "table.AaVjTc td a.fl").map { |node| digits(clean(node)) }
+          { page:, next_page: (page + 1 if one(@doc, "a#pnnext")), pages: (others + [ page ]).sort }
         end
 
         # Result links are redirects: /url?q=<target>&sa=U.

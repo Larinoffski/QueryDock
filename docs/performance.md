@@ -31,7 +31,7 @@ than local, test and load. It runs against the development database (`ENV=local`
 ### `make bench`
 
 `perf/bench.rb`, in the development stack. `benchmark-ips` for `Serp::PageGenerator`, the parsers, generate plus
-parse, and `Serp.search` miss (`no_cache`) versus hit (Redis), per engine (`BENCH_TIME`, `BENCH_WARMUP` seconds).
+parse, and `Serp.search` miss (`no_cache`) versus hit (Redis), per source (`BENCH_TIME`, `BENCH_WARMUP` seconds).
 Then `EXPLAIN (ANALYZE, BUFFERS)` of the audit-log list (first page, deep page, count, filters, actor lookup) and of the
 dashboard queries for the load-test organization. Needs `make seed-volume` first for the plans.
 
@@ -45,7 +45,7 @@ clock, 1 ms interval, raw samples) and `MEMORY_N` searches under `memory_profile
 Starts the `prod` image with its own PostgreSQL, Redis and Sidekiq worker (`compose.load.yaml`, `envs/load.env`,
 database `querydock_load`), creates 20 API keys for the load-test organization (`rake perf:load_org`), warms 200 hot
 queries, and runs `perf/k6/search.js` (`grafana/k6` 0.57.0) from a container on the same network: a
-`constant-arrival-rate` scenario of `RATE` requests per second against `/api/v1/search`, google and bing, about
+`constant-arrival-rate` scenario of `RATE` requests per second against `/v1/results`, google and bing, about
 70% hot queries (cache hits) and 30% unique ones (misses). Thresholds: p95 under 500 ms, p99 under 1000 ms,
 errors under 1% (`P95_MS`, `P99_MS`, `MAX_ERROR_RATE` override them). Puma: `make load WEB_CONCURRENCY=4
 RAILS_MAX_THREADS=5` (defaults 2 and 5). The stack stays up after the run so you can inspect it.

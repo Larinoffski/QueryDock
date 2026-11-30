@@ -83,7 +83,7 @@ Method, interpretation and measured results: [performance.md](performance.md). O
 | `make seed-volume` | `ROWS` (2000000) | Creates the `load-test` organization and inserts `ROWS` rows into each of `audit_events` and `searches` (idempotent). Local database, minutes of work. Run before `bench` |
 | `make bench` | `BENCH_TIME` (5 s), `BENCH_WARMUP` (2 s) | `benchmark-ips` of the SERP generator, parsers and `Serp.search`, plus `EXPLAIN (ANALYZE, BUFFERS)` of the audit-log and dashboard queries. Writes `tmp/perf/bench.txt` and `bench_full.txt` |
 | `make profile` | `PROFILE_N` (500), `MEMORY_N` (100) | stackprof (wall and cpu) and memory_profiler over cache-miss searches. Writes `stackprof.json`, `stackprof_wall.dump`, `stackprof_cpu.dump`, `profile.txt`, `memory.txt` |
-| `make load` | `RATE` (200 req/s), `DURATION` (60s), `WEB_CONCURRENCY` (2), `RAILS_MAX_THREADS` (5) | Always `ENV=load`: builds the production image, starts app, worker and their own Postgres and Redis (`querydock_load`), creates 20 API keys and runs k6 (`constant-arrival-rate`). Writes `load.txt`, `k6_summary.json`, `docker_stats.txt` |
+| `make load` | `RATE` (200 req/s), `DURATION` (60s), `WEB_CONCURRENCY` (2), `RAILS_MAX_THREADS` (5) | Always `ENV=load`: builds the production image, starts app, worker and their own Postgres and Redis (`querydock_load`), creates 20 API keys and runs k6 (`constant-arrival-rate` against `GET /v1/results`). Writes `load.txt`, `k6_summary.json`, `docker_stats.txt` |
 
 Caveats for `make load`:
 

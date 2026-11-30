@@ -39,11 +39,11 @@ One section per technology the project uses. Every section has the same four par
 
 **Where it is used.** Everywhere under `app/`. Rails is `rails 8.1.4.1` (`Gemfile.lock`), `config.load_defaults 8.1` in `config/application.rb`, Puma 8.1.3 as the server.
 
-- **Monolith** ([ADR 0012](adr/0012-rails-8-1-on-ruby-3-4-monolith.md)): one application serves the UI (`app/controllers/*`), the JSON API (`app/controllers/api/`), SCIM (`app/controllers/scim/v2/`), SSO (`app/controllers/sso/`) and the Stripe webhook. No service-object layer and no policy gem.
+- **Monolith** ([ADR 0012](adr/0012-rails-8-1-on-ruby-3-4-monolith.md)): one application serves the UI (`app/controllers/*`), the JSON API (`app/controllers/v1/`), SCIM (`app/controllers/scim/v2/`), SSO (`app/controllers/sso/`) and the Stripe webhook. No service-object layer and no policy gem.
 - **Concerns.** Controller concerns `Authentication`, `OrganizationContext`, `RoleAuthorization` and `Localizable` (all included by `ApplicationController`); model concerns `Organization::Billable`, `Organization::Activity`, `Membership::ScimResource` and `SsoConnection::{IdpMetadata, Saml, Scim, Provisioning}`.
 - **`Current`** (`app/models/current.rb`): `ActiveSupport::CurrentAttributes` with `session`, `organization`, `membership`, `api_key`, `ip_address`, `user_agent` (and `user` through the session). Tenant records are reached through `Current.organization.<association>`, never a global `find` ([ADR 0020](adr/0020-organizations-as-tenants-with-row-level-organization-id.md)).
 - **Built-in authentication generator** ([ADR 0021](adr/0021-rails-built-in-authentication-instead-of-devise.md)): `User` with `has_secure_password`, a `Session` row per sign-in, the signed `session_id` cookie, `SessionsController`, `PasswordsController`, `PasswordsMailer`. Registration (`RegistrationsController`) is hand-written.
-- **`rate_limit`**: `SessionsController`, `RegistrationsController`, `PasswordsController`, `Sso::SessionsController`, `Sso::AssertionsController`, `Api::BaseController`, `Api::V1::SearchController`, `PlaygroundsController`, `StripeWebhooksController`, `Scim::V2::BaseController`. All use `RateLimitStore` (`app/models/rate_limit_store.rb`), which decides fail-open or fail-closed when Redis fails ([ADR 0027](adr/0027-json-errors-with-a-stable-code-and-a-translated-message.md)).
+- **`rate_limit`**: `SessionsController`, `RegistrationsController`, `PasswordsController`, `Sso::SessionsController`, `Sso::AssertionsController`, `V1::BaseController`, `V1::ResultsController`, `PlaygroundsController`, `StripeWebhooksController`, `Scim::V2::BaseController`. All use `RateLimitStore` (`app/models/rate_limit_store.rb`), which decides fail-open or fail-closed when Redis fails ([ADR 0027](adr/0027-json-errors-with-a-stable-code-and-a-translated-message.md)).
 - **`params.expect`**: strong parameters in `RegistrationsController`, `MembershipsController`, `InvitationsController`, `OrganizationsController`, `SettingsController`, `ApiKeysController` and `SsoConnectionsController`.
 - **`normalizes`**: `User` (`email_address`, `name`, `locale`), `Organization` (`name`, `country`), `Invitation#email`, `ApiKey#name`, `SsoConnection` (`email_domain`, `idp_metadata_url`).
 - **`generates_token_for`**: `Invitation` (`:acceptance`, 7 days, invalid once `accepted_at` is set, so a link works once). Password reset links use the token that `has_secure_password` provides (`User.find_by_password_reset_token!`).
@@ -221,9 +221,9 @@ One section per technology the project uses. Every section has the same four par
 
 **Why this and not the alternative.** Result pages are generated locally and parsed back, because parsing is the point of the product and no live engine may be scraped ([ADR 0024](adr/0024-serp-pages-generated-locally-and-parsed.md)). Generating HTML and parsing it, rather than returning JSON built directly, keeps the parsing step real.
 
-**How to see it working.** `curl -H "Authorization: Bearer $KEY" "http://localhost:3100/api/v1/search?engine=bing&q=coffee"`: the response is parsed from Bing-like markup; `engine=google` gives different markup and results. Tests: `test/models/serp/page_generator_test.rb`, `test/models/serp/parsers_test.rb`.
+**How to see it working.** `curl -H "Authorization: Bearer $KEY" "http://localhost:3100/v1/results?source=bing&query=coffee"`: the response is parsed from Bing-like markup; `source=google` gives different markup and results. Tests: `test/models/serp/page_generator_test.rb`, `test/models/serp/parsers_test.rb`.
 
-**Notes.** Nokogiri ships precompiled native gems, so no libxml2 build is needed. `Gemfile.lock` lists the platforms `aarch64-linux`, `aarch64-linux-gnu`, `aarch64-linux-musl`, `arm-linux-gnu`, `arm-linux-musl`, `arm64-darwin`, `x86_64-darwin`, `x86_64-linux`, `x86_64-linux-gnu` and `x86_64-linux-musl`; `tailwindcss-ruby` has precompiled variants for most of them and `pg` for a subset (the rest compile against `libpq-dev`, installed in the `build` target), so the image builds on Apple silicon and on x86_64 Linux alike. Pages are deterministic: the RNG is seeded from a digest of (engine, query, page, country, language).
+**Notes.** Nokogiri ships precompiled native gems, so no libxml2 build is needed. `Gemfile.lock` lists the platforms `aarch64-linux`, `aarch64-linux-gnu`, `aarch64-linux-musl`, `arm-linux-gnu`, `arm-linux-musl`, `arm64-darwin`, `x86_64-darwin`, `x86_64-linux`, `x86_64-linux-gnu` and `x86_64-linux-musl`; `tailwindcss-ruby` has precompiled variants for most of them and `pg` for a subset (the rest compile against `libpq-dev`, installed in the `build` target), so the image builds on Apple silicon and on x86_64 Linux alike. Pages are deterministic: the RNG is seeded from a digest of (source, query, page, country, language).
 
 ## Docker, Compose and Make
 
@@ -277,12 +277,12 @@ One section per technology the project uses. Every section has the same four par
 
 ## Testing
 
-**Where it is used.** `test/` with Minitest 6.1.0 (`rails/test_help`): `models`, `controllers`, `integration` (including `api/`, `sso/`, `scim/`), `jobs`, `channels`, `lib`, `system`; shell checks in `test/scripts`. `make test` (test stack, database `querydock_test`) runs 628 tests and 18 system tests at 96.5% line coverage.
+**Where it is used.** `test/` with Minitest 6.1.0 (`rails/test_help`): `models`, `controllers`, `integration` (including `v1/`, `sso/`, `scim/`), `jobs`, `channels`, `lib`, `system`; shell checks in `test/scripts`. `make test` (test stack, database `querydock_test`) runs 628 tests and 18 system tests at 96.5% line coverage.
 
 - **Fixtures**: `test/fixtures/{users,organizations,memberships,api_keys,sso_connections}.yml` (all loaded, `fixtures :all`); helpers in `test/test_helpers/` for sessions, API keys, Stripe and signed SAML responses.
 - **Parallel runs**: `parallelize(workers: :number_of_processors)`; each worker gets a database and a Redis key namespace (`Usage.namespace = "test<N>:"`).
 - **System tests**: Capybara 3.40.0 with Selenium 4.54.0 and headless Chromium from the dev image (`test/application_system_test_case.rb`), run as a second process with `SYSTEM_TESTS=1 bin/rails test:system`.
-- **OpenAPI validation**: `test/integration/api/openapi_test.rb` validates real responses against `docs/openapi.yaml` with json_schemer 2.5.0.
+- **OpenAPI validation**: `test/integration/v1/openapi_test.rb` validates real responses against `docs/openapi.yaml` with json_schemer 2.5.0.
 - **Stubs**: Stripe calls go to the stripe-mock container; SAML responses are signed in the test with a key generated at test time and never call the mock IdP.
 
 **Why this and not the alternative.** Minitest and fixtures are the Rails defaults. stripe-mock instead of per-call stubs, which drift from the real API ([ADR 0017](adr/0017-stripe-mock-as-the-stripe-stub.md)); tests and CI run without secrets ([ADR 0005](adr/0005-test-and-ci-run-without-secrets.md)); quality gates in [ADR 0018](adr/0018-code-quality-gates.md).
@@ -313,15 +313,15 @@ One section per technology the project uses. Every section has the same four par
 ## Logging and ops
 
 **Where it is used.**
-- **lograge** 0.16.0 (`config/initializers/lograge.rb`): one JSON line per request with Rails' standard fields plus `request_id`, `path` (tokens in `/invitations/` and `/passwords/` paths and sensitive query parameters filtered by `lib/sensitive_path.rb`), `params` and `q_length`. Disabled in the test environment. `request_id` is added by `ApplicationController`; the `/up` line (served by Rails' own controller) has none.
+- **lograge** 0.16.0 (`config/initializers/lograge.rb`): one JSON line per request with Rails' standard fields plus `request_id`, `path` (tokens in `/invitations/` and `/passwords/` paths and sensitive query parameters filtered by `lib/sensitive_path.rb`), `params` and `query_length`. Disabled in the test environment. `request_id` is added by `ApplicationController`; the `/up` line (served by Rails' own controller) has none.
 - **Request id**: `ApplicationController#append_info_to_payload`; production tags the log with `request_id` and writes to STDOUT at `RAILS_LOG_LEVEL` (default `info`).
-- **Parameter filtering**: `config/initializers/filter_parameter_logging.rb` filters `passw`, `email`, `api_key`, `q`, `secret`, `token`, `_key`, `crypt`, `salt`, `certificate`, `saml`, `otp`, `ssn`, `cvv`, `cvc`.
+- **Parameter filtering**: `config/initializers/filter_parameter_logging.rb` filters `passw`, `email`, `query`, `secret`, `token`, `_key`, `crypt`, `salt`, `certificate`, `saml`, `otp`, `ssn`, `cvv`, `cvc`.
 - **Health check**: `GET /up` (`rails/health#show`): 200 when the app boots. Excluded from host authorization and from the production log (`silence_healthcheck_path`); the compose healthcheck and the ALB use it.
 - **Sidekiq Web** at `/sidekiq` and **PgHero** at `/pghero`: development only, behind `AdminConstraint` (a session of a user with `users.admin`; everyone else gets 404).
 
-**Why this and not the alternative.** Raw search queries never appear in request logs: `q` is filtered and only its length is logged ([ADR 0028](adr/0028-search-log-retention-and-no-raw-queries-in-request-logs.md)). The ops dashboards are development gems, so the routes exist only there.
+**Why this and not the alternative.** Raw search queries never appear in request logs: `query` is filtered and only its length is logged ([ADR 0028](adr/0028-search-log-retention-and-no-raw-queries-in-request-logs.md)). The ops dashboards are development gems, so the routes exist only there.
 
-**How to see it working.** `curl -i http://localhost:3100/up` returns `200`. Send a search and run `make logs`: the line is JSON with `request_id`, `params` showing `q` as `[FILTERED]` and `q_length`. Sign in as `admin@example.com` and open http://localhost:3100/sidekiq and http://localhost:3100/pghero; as another user both return 404.
+**How to see it working.** `curl -i http://localhost:3100/up` returns `200`. Send a search and run `make logs`: the line is JSON with `request_id`, `params` showing `query` as `[FILTERED]` and `query_length`. Sign in as `admin@example.com` and open http://localhost:3100/sidekiq and http://localhost:3100/pghero; as another user both return 404.
 
 **Notes.** There is no metrics or tracing stack and no error tracker configured: handled failures go through `Rails.error.report` and the log. Production needs its own monitoring ([features/operations.md](features/operations.md)).
 
@@ -334,7 +334,7 @@ One section per technology the project uses. Every section has the same four par
 
 **Why this and not the alternative.** A locale per request through `I18n.with_locale` instead of a locale in the URL path, which would change every route and API URL; a ten-line `Accept-Language` parser instead of a gem ([ADR 0019](adr/0019-english-and-spanish-through-rails-i18n.md)).
 
-**How to see it working.** Open http://localhost:3100/?locale=es: Spanish text and `<html lang="es">`. `curl -s -H "Accept-Language: es" http://localhost:3100/ | grep -i "<html"` shows `lang="es"`. API: `curl -H "Accept-Language: es" "http://localhost:3100/api/v1/search?engine=yahoo&q=x" -H "Authorization: Bearer $KEY"` returns code `invalid_parameter` with a Spanish message.
+**How to see it working.** Open http://localhost:3100/?locale=es: Spanish text and `<html lang="es">`. `curl -s -H "Accept-Language: es" http://localhost:3100/ | grep -i "<html"` shows `lang="es"`. API: `curl -H "Accept-Language: es" "http://localhost:3100/v1/results?source=yahoo&query=x" -H "Authorization: Bearer $KEY"` returns code `invalid_parameter` with a Spanish message.
 
 **Notes.** Every new string needs both locales or `make lint` fails. Adding a locale: [walkthrough.md](walkthrough.md#1-home-and-i18n). `config/i18n-tasks.yml` lists keys looked up dynamically (`api.errors.*`, `audit_events.actions.*`, `billings.plans.*`, ...) that are exempt from the unused check.
 

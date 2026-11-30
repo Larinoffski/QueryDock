@@ -1,4 +1,4 @@
-# Renders a results page as HTML for a Serp::Query. Deterministic: the same (engine, q, page,
+# Renders a results page as HTML for a Serp::Query. Deterministic: the same (source, query, page,
 # country, language) always yields the same bytes, from an RNG seeded with a digest of them.
 # Google-like and Bing-like pages differ in structure and class names (Serp::Markup).
 module Serp
@@ -17,13 +17,13 @@ module Serp
     end
 
     def html
-      MARKUP.fetch(@query.engine).render(page)
+      MARKUP.fetch(@query.source).render(page)
     end
 
     def page
       @page ||= begin
-        rng = rng_for(@query.engine, @query.normalized_q, @query.page, @query.country, @query.language)
-        stats = rng_for(@query.engine, @query.normalized_q, @query.country, @query.language)
+        rng = rng_for(@query.source, @query.normalized_query, @query.page, @query.country, @query.language)
+        stats = rng_for(@query.source, @query.normalized_query, @query.country, @query.language)
         Page.new(
           query: @query, total_results: stats.rand(12_000..980_000_000), seconds: stats.rand(18..95) / 100.0,
           organic: organic_results(rng), ads: ads(rng), questions: questions(rng), related: related_searches(rng), wording: @wording
@@ -37,15 +37,15 @@ module Serp
       end
 
       def topic
-        @topic ||= @query.normalized_q.split.map { |word| word.sub(/\A./, &:upcase) }.join(" ")
+        @topic ||= @query.normalized_query.split.map { |word| word.sub(/\A./, &:upcase) }.join(" ")
       end
 
       def slug
-        @slug ||= @query.normalized_q.parameterize.presence || "result"
+        @slug ||= @query.normalized_query.parameterize.presence || "result"
       end
 
       def fill(template, titlecase: false)
-        format(template, q: titlecase ? topic : @query.normalized_q)
+        format(template, q: titlecase ? topic : @query.normalized_query)
       end
 
       def organic_results(rng)

@@ -7,7 +7,7 @@ class PlaygroundTest < ApplicationSystemTestCase
 
     assert_text "count against your monthly quota"
     fill_in "Query", with: "coffee beans"
-    select "Bing", from: "Engine"
+    select "Bing", from: "Source"
     click_button "Search"
 
     assert_selector "#playground-result", text: "Organic results"
@@ -25,7 +25,7 @@ class PlaygroundTest < ApplicationSystemTestCase
     assert_no_selector "#raw-json", visible: :visible
     click_button "Raw JSON"
 
-    assert_selector "#raw-json", text: "\"organic_results\""
+    assert_selector "#raw-json", text: "\"organic\""
 
     within("#playground-result") do
       assert_text "curl -H \"Authorization: Bearer $QUERYDOCK_KEY\""

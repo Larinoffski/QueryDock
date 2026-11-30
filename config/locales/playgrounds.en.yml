@@ -15,7 +15,7 @@ en:
       organic: Organic results
       questions: Related questions
       raw_json: Raw JSON
-      summary: About %{count} results (%{seconds} s)
+      summary: About %{count} results (%{ms} ms)
       title: Results
     show:
       api_key: API key
@@ -23,13 +23,13 @@ en:
         They count against your monthly quota, are logged and share the rate limit
         with API requests.
       country: Country
-      engine: Engine
       language: Language
       lead: Try a search and see what the API returns.
       no_cache: Skip the cache (no_cache)
       page: Page
-      q: Query
-      q_placeholder: coffee beans
+      query: Query
+      query_placeholder: coffee beans
       session_key: Playground session key
+      source: Source
       submit: Search
       title: Playground

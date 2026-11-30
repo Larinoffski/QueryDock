@@ -27,7 +27,7 @@ time = Float(ENV.fetch("BENCH_TIME", "5"))
 log.call "Benchmarks at #{Time.now.utc.iso8601}, ruby #{RUBY_VERSION}, warmup #{warmup}s, time #{time}s per job"
 
 # CPU side: generate and parse one page per engine; then the full pipeline, cache miss versus hit.
-queries = Serp::ENGINES.to_h { |engine| [ engine, Serp::Query.new(engine:, q: "best running shoes for flat feet", country: "us", language: "en") ] }
+queries = Serp::SOURCES.to_h { |engine| [ engine, Serp::Query.new(source: engine, query: "best running shoes for flat feet", country: "us", language: "en") ] }
 pages = queries.transform_values { |query| Serp::PageGenerator.html(query) }
 queries.each_value { |query| Serp.search(query) } # warms the cache for the hit jobs
 
@@ -39,7 +39,7 @@ report = Benchmark.ips do |x|
     x.report("PageGenerator.html #{engine}") { Serp::PageGenerator.html(query) }
     x.report("Parsers parse #{engine}") { Serp.parse(engine, pages.fetch(engine)) }
     x.report("generate+parse #{engine}") { Serp.parse(engine, Serp::PageGenerator.html(query)) }
-    miss = Serp::Query.new(engine:, q: query.q, no_cache: true)
+    miss = Serp::Query.new(source: engine, query: query.query, no_cache: true)
     x.report("Serp.search miss #{engine}") { Serp.search(miss) }
     x.report("Serp.search hit #{engine}") { Serp.search(query) }
   end

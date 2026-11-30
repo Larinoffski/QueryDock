@@ -68,8 +68,8 @@
 #                                   PATCH  /scim/v2/Users/:id(.:format)                                                                      scim/v2/users#update
 #                                   PUT    /scim/v2/Users/:id(.:format)                                                                      scim/v2/users#replace
 #                                          /scim/v2/*path(.:format)                                                                          scim/v2/discovery#not_found
-#                     api_v1_search GET    /api/v1/search(.:format)                                                                          api/v1/search#show
-#                               api        /api/*path(.:format)                                                                              api/errors#not_found
+#                        v1_results GET    /v1/results(.:format)                                                                             v1/results#show
+#                                v1        /v1/*path(.:format)                                                                               v1/errors#not_found
 #                             about GET    /about(.:format)                                                                                  home#about
 #                              root GET    /                                                                                                 home#index
 #  turbo_recede_historical_location GET    /recede_historical_location(.:format)                                                             turbo/native/navigation#recede
@@ -185,11 +185,9 @@ Rails.application.routes.draw do
     match "*path", to: "discovery#not_found", via: :all
   end
 
-  # JSON API, authenticated with API keys (see docs/api.md). Unknown API paths answer with a JSON 404.
-  namespace :api do
-    namespace :v1 do
-      get "search", to: "search#show"
-    end
+  # JSON API, authenticated with API keys (see docs/api.md). Unknown /v1 paths answer with a JSON 404.
+  namespace :v1 do
+    get "results", to: "results#show"
     match "*path", to: "errors#not_found", via: :all
   end
 

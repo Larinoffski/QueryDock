@@ -5,10 +5,10 @@ class PlaygroundsController < ApplicationController
   before_action :require_organization
   before_action :set_api_keys
   rate_limit to: Rails.configuration.x.api.org_rate_limit, within: Rails.configuration.x.api.rate_window,
-    by: -> { Current.organization.id }, with: :rate_limited, store: RateLimitStore.new, name: "org", scope: "api/v1/search", only: :create
+    by: -> { Current.organization.id }, with: :rate_limited, store: RateLimitStore.new, name: "org", scope: "v1/results", only: :create
 
   def show
-    @query = Serp::Query.new(engine: "google", q: "")
+    @query = Serp::Query.new(source: "google", query: "")
   end
 
   def create
@@ -52,7 +52,7 @@ class PlaygroundsController < ApplicationController
     end
 
     def log_search(status:, http_status:, started:, cached: false)
-      Search.log(Current.organization, api_key: @selected_key, engine: @query.engine, q: @query.q, params: logged_params,
+      Search.log(Current.organization, api_key: @selected_key, engine: @query.source, q: @query.query, params: logged_params,
         status:, http_status:, duration_ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round, cached:)
     end
 

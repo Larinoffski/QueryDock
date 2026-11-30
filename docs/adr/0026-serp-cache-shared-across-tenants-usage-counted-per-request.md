@@ -14,7 +14,7 @@ Generating and parsing a results page costs CPU, and identical searches repeat. 
 
 ## Decision
 
-Parsed results are cached in `Rails.cache` (Redis outside tests) for one hour under a key built from the normalized parameters only: engine, query downcased and squished, page, country and language. The key has no organization id, so one organization's search warms the cache for all. `no_cache=true` skips the read and refreshes the entry. A cache hit is still a search for the customer: usage, quotas, rate limits and the `Search` log count every request regardless of cache.
+Parsed results are cached in `Rails.cache` (Redis outside tests) for one hour under a key built from the normalized parameters only: source, query downcased and squished, page, country and language. The key has no organization id, so one organization's search warms the cache for all. `no_cache=true` skips the read and refreshes the entry. A cache hit is still a search for the customer: usage, quotas, rate limits and the `Search` log count every request regardless of cache.
 
 ## Alternatives considered
 

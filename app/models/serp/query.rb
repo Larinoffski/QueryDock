@@ -8,23 +8,23 @@ module Serp
     MAX_QUERY_LENGTH = 256
     PAGES = 1..10
 
-    attribute :engine, :string
-    attribute :q, :string
+    attribute :source, :string
+    attribute :query, :string
     attribute :page, :integer, default: 1
     attribute :country, :string, default: "us"
     attribute :language, :string, default: "en"
     attribute :no_cache, :boolean, default: false
 
     # Control characters are checked on the raw value, before strip and squish would hide them.
-    %i[engine country language].each do |name|
+    %i[source country language].each do |name|
       define_method("#{name}=") do |value|
         reject_control_characters(name, value)
         super(value&.strip&.downcase)
       end
     end
 
-    def q=(value)
-      reject_control_characters(:q, value)
+    def query=(value)
+      reject_control_characters(:query, value)
       super(value&.squish)
     end
 
@@ -41,8 +41,8 @@ module Serp
 
     validate { @control_characters&.each { |name| errors.add(name, :invalid) } }
     validate { errors.add(:no_cache, :invalid) if @no_cache_invalid }
-    validates :engine, inclusion: { in: ENGINES }
-    validates :q, presence: true, length: { maximum: MAX_QUERY_LENGTH }
+    validates :source, inclusion: { in: SOURCES }
+    validates :query, presence: true, length: { maximum: MAX_QUERY_LENGTH }
     validates :page, inclusion: { in: PAGES }
     validates :country, format: { with: /\A[a-z]{2}\z/ }
     validates :language, format: { with: /\A[a-z]{2}(-[a-z]{2})?\z/ }
@@ -58,17 +58,17 @@ module Serp
     private :reject_control_characters
 
     # The query text lowercased and squished: "Coffee  Beans " and "coffee beans" are one cache entry.
-    def normalized_q
-      q.to_s.downcase
+    def normalized_query
+      query.to_s.downcase
     end
 
     def cache_key
-      [ "serp", engine, normalized_q, page, country, language ].join(":")
+      [ "serp", source, normalized_query, page, country, language ].join(":")
     end
 
     # Parameters echoed back to the client.
     def to_echo
-      { engine:, q:, page:, country:, language: }
+      { source:, query:, page:, country:, language: }
     end
   end
 end
