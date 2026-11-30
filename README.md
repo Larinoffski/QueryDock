@@ -71,6 +71,7 @@ Every target, parameter and caveat: [docs/make.md](docs/make.md). `make help` li
 | [docs/api.md](docs/api.md) and [docs/openapi.yaml](docs/openapi.yaml) | Search API reference and OpenAPI description |
 | [docs/stripe.md](docs/stripe.md) | Stripe integration, stripe-mock, going live |
 | [docs/performance.md](docs/performance.md) | Benchmarks, profiles, load tests and results |
+| [docs/deployment.md](docs/deployment.md) | Environments and branches, AWS setup, release, hotfix and rollback steps |
 | [docs/make.md](docs/make.md) | Make targets |
 | [envs/README.md](envs/README.md) | Environments, variables, secrets, load order |
 | [infra/terraform/README.md](infra/terraform/README.md) | AWS infrastructure as code |
