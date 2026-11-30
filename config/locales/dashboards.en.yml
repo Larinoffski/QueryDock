@@ -11,7 +11,7 @@ en:
       chart_title: Searches, last %{days} days
       duration: Duration
       empty: No searches yet. Send one from the playground or with an API key.
-      engine: Engine
+      engine: Source
       limit_reached: The limit of your plan is reached.
       of_limit: of %{limit} this month
       overage: "%{count} searches over the included amount are billed as usage."

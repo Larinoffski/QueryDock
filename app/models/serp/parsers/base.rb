@@ -1,9 +1,9 @@
 # Parses an engine's results page into one normalized Hash:
 #
-#   { total_results:, organic_results: [{ position:, title:, link:, displayed_link:, snippet: }],
-#     ads: [{ position:, title:, link:, displayed_link:, description: }],
-#     related_questions: [{ question:, snippet:, title:, link: }], related_searches: [{ query: }],
-#     pagination: { current:, next:, other_pages: { "2" => url } } }
+#   { total_results:, organic: [{ position:, title:, url:, display_url:, snippet: }],
+#     ads: [{ position:, title:, url:, display_url:, snippet: }],
+#     questions: [{ question:, answer:, url: }], related: ["..."],
+#     pagination: { page:, next_page: (Integer or nil), pages: [1, 2, ...] } }
 #
 # Subclasses name the engine's selectors; the structure and numbering live here.
 module Serp
@@ -29,13 +29,12 @@ module Serp
 
       def parse
         pagination = pagination()
-        offset = (pagination[:current] - 1) * PER_PAGE
         {
           total_results: total_results,
-          organic_results: organic_results(offset),
+          organic: organic_results((pagination[:page] - 1) * PER_PAGE),
           ads: ads,
-          related_questions: related_questions,
-          related_searches: related_searches.map { |query| { query: } },
+          questions: questions,
+          related: related,
           pagination: pagination
         }
       end

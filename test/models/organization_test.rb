@@ -60,9 +60,9 @@ class OrganizationTest < ActiveSupport::TestCase
     org = Organization.create!(name: "Fresh")
 
     assert_predicate org, :free?
-    assert_equal 100, org.monthly_limit
+    assert_equal 250, org.monthly_limit
     assert_predicate org, :hard_cap?
-    assert_equal 5_000, organizations(:initech).monthly_limit
+    assert_equal 10_000, organizations(:initech).monthly_limit
     assert_not organizations(:initech).hard_cap?
   end
 

@@ -5,7 +5,7 @@ A multi-tenant search results (SERP) API built as a Rails 8.1 monolith: organiza
 ## Features
 
 **Search API**
-- `GET /api/v1/search` for Google-like and Bing-like pages, with country, language, pagination and JSON errors translated to EN/ES ([docs/api.md](docs/api.md), [OpenAPI 3.1](docs/openapi.yaml))
+- `GET /v1/results` for Google-like and Bing-like pages, with country, language, pagination and JSON errors translated to EN/ES ([docs/api.md](docs/api.md), [OpenAPI 3.1](docs/openapi.yaml))
 - API keys stored as SHA-256 digests, per-key, per-organization and per-IP rate limits, monthly quota reserved atomically in Redis (Lua), shared cache
 
 **Billing**
@@ -40,7 +40,7 @@ make seed      # demo data; prints the demo API keys and a SCIM token once
 Open http://localhost:3100 and sign in at `/session/new` with `demo@example.com` / `Demo-Passw0rd`. Then try the API:
 
 ```sh
-curl -H "Authorization: Bearer sk_..." "http://localhost:3100/api/v1/search?engine=google&q=coffee+beans"
+curl -H "Authorization: Bearer sk_..." "http://localhost:3100/v1/results?source=google&query=coffee+beans"
 ```
 
 Other demo accounts and a feature-by-feature tour: [docs/walkthrough.md](docs/walkthrough.md).

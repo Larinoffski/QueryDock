@@ -78,45 +78,46 @@ Where: `app/controllers/api_keys_controller.rb`, `app/models/api_key.rb`, `lib/t
 
 ## 5. Search API
 
-Full reference: [api.md](api.md), machine-readable spec: [openapi.yaml](openapi.yaml). No real search engine is called: pages are generated locally per engine and parsed with Nokogiri.
+Full reference: [api.md](api.md), machine-readable spec: [openapi.yaml](openapi.yaml). No real search engine is called: pages are generated locally per source and parsed with Nokogiri.
 
 ```sh
-# Google-like results, Bearer key (preferred transport)
+# Google-like results (the key goes in the Authorization header, the only accepted transport)
 curl -s -H "Authorization: Bearer $KEY" \
-  "http://localhost:3100/api/v1/search?engine=google&q=coffee+beans&country=us&language=en"
+  "http://localhost:3100/v1/results?source=google&query=coffee+beans&country=us&language=en"
 
-# Bing-like markup, page 2, Mexico, Spanish wording; key as query parameter
-curl -s "http://localhost:3100/api/v1/search?engine=bing&q=caf%C3%A9&page=2&country=mx&language=es&api_key=$KEY"
+# Bing-like markup, page 2, Mexico, Spanish wording
+curl -s -H "Authorization: Bearer $KEY" \
+  "http://localhost:3100/v1/results?source=bing&query=caf%C3%A9&page=2&country=mx&language=es"
 
 # Bypass the one-hour shared cache
-curl -s -H "Authorization: Bearer $KEY" "http://localhost:3100/api/v1/search?engine=google&q=coffee+beans&no_cache=true"
+curl -s -H "Authorization: Bearer $KEY" "http://localhost:3100/v1/results?source=google&query=coffee+beans&no_cache=true"
 ```
 
-What to see: `organic_results`, `ads`, `related_questions`, `related_searches`, `pagination`; `search_metadata.cached` is `false` the first time and `true` on a repeat; `country` changes result domains; `language=es` changes the wording.
+What to see: `request`, `results` (`organic`, `ads`, `questions`, `related`), `info`, `pagination`; `request.cached` is `false` the first time and `true` on a repeat; `country` changes result domains; `language=es` changes the wording.
 
 Errors (stable English `code`, `message` translated by `Accept-Language`):
 
 ```sh
-curl -i -H "Accept-Language: es" -H "Authorization: Bearer $KEY" "http://localhost:3100/api/v1/search?engine=yahoo&q=x"   # 400 invalid_parameter, in Spanish
-curl -i "http://localhost:3100/api/v1/search?engine=google&q=x"                                                          # 401 unauthorized
-curl -i -H "Authorization: Bearer $KEY" http://localhost:3100/api/v1/nope                                                # 404 not_found (JSON)
+curl -i -H "Accept-Language: es" -H "Authorization: Bearer $KEY" "http://localhost:3100/v1/results?source=yahoo&query=x"   # 400 invalid_parameter, in Spanish
+curl -i "http://localhost:3100/v1/results?source=google&query=x"                                                          # 401 unauthorized
+curl -i -H "Authorization: Bearer $KEY" http://localhost:3100/v1/nope                                                     # 404 not_found (JSON)
 ```
 
 Rate limits (local values from `envs/local.env`: 60 requests per minute per key, 300 per organization, 600 per IP):
 
 ```sh
 for i in $(seq 1 70); do curl -s -o /dev/null -w "%{http_code} " -H "Authorization: Bearer $KEY" \
-  "http://localhost:3100/api/v1/search?engine=google&q=load+$i"; done; echo
+  "http://localhost:3100/v1/results?source=google&query=load+$i"; done; echo
 # 200 ... 200 429 429 ...   the 429 body has code rate_limited and a Retry-After header
 ```
 
-Quota: the free plan has a hard cap of 100 searches a month (429 `quota_exceeded`); Demo Org starts on free, so about 100 of your requests will succeed until you upgrade (section 9). The playground and API share this counter.
+Quota: the free plan has a hard cap of 250 searches a month (429 `quota_exceeded`); Demo Org starts on free, so about 250 of your requests will succeed until you upgrade (section 9). The playground and API share this counter.
 
-Where: `app/controllers/api/`, `app/models/serp/` (generator, markup, parsers, query), `app/models/serp/execution.rb`, `app/models/usage.rb`, `app/models/rate_limit_store.rb`, `app/models/search.rb`, `docs/openapi.yaml` (checked against real responses by a test). ADRs: [0024](adr/0024-serp-pages-generated-locally-and-parsed.md), [0025](adr/0025-usage-metering-in-redis-per-organization-per-month.md), [0026](adr/0026-serp-cache-shared-across-tenants-usage-counted-per-request.md), [0027](adr/0027-json-errors-with-a-stable-code-and-a-translated-message.md), [0028](adr/0028-search-log-retention-and-no-raw-queries-in-request-logs.md).
+Where: `app/controllers/v1/`, `app/models/serp/` (generator, markup, parsers, query), `app/models/serp/execution.rb`, `app/models/usage.rb`, `app/models/rate_limit_store.rb`, `app/models/search.rb`, `docs/openapi.yaml` (checked against real responses by a test). ADRs: [0024](adr/0024-serp-pages-generated-locally-and-parsed.md), [0025](adr/0025-usage-metering-in-redis-per-organization-per-month.md), [0026](adr/0026-serp-cache-shared-across-tenants-usage-counted-per-request.md), [0027](adr/0027-json-errors-with-a-stable-code-and-a-translated-message.md), [0028](adr/0028-search-log-retention-and-no-raw-queries-in-request-logs.md).
 
 ## 6. Playground
 
-1. Open http://localhost:3100/playground, choose an engine, query, country and language and run it.
+1. Open http://localhost:3100/playground, choose a source, query, country and language and run it.
 2. You get rendered results, the raw JSON and a `curl` command to copy (pick one of your keys for the command).
 3. The request goes through the same pipeline as the API (limits, quota, cache, search log) and counts against the same monthly quota, but uses an internal key with the `playground` scope that does not work on the API.
 
@@ -143,14 +144,14 @@ Where: `app/controllers/audit_events_controller.rb`, `app/models/audit_event.rb`
 
 Stripe is replaced by `stripe-mock` (no payment pages, no webhooks), and `make stripe-event` plays Stripe's part. Background: [stripe.md](stripe.md).
 
-1. Sign in as `demo@example.com`, open http://localhost:3100/billing: plan Free, usage against 100.
+1. Sign in as `demo@example.com`, open http://localhost:3100/billing: plan Free, usage against 250.
 2. Click "Upgrade to Pro": the app creates a customer and a Checkout Session in stripe-mock and redirects (303) to a fake `checkout.stripe.com` URL. That page does not exist; go back.
 3. Send what Stripe would send after payment, then reload `/billing`:
 
 ```sh
 make stripe-event TYPE=checkout.session.completed ORG=demo-org
 make stripe-event TYPE=customer.subscription.updated ORG=demo-org
-# /billing: plan Pro, status Active, usage against 5,000 included
+# /billing: plan Pro, status Active, usage against 10,000 included
 make stripe-event TYPE=invoice.payment_failed ORG=demo-org                          # past due: grace-period banner
 make stripe-event TYPE=customer.subscription.updated ORG=demo-org STATUS=active     # back to active
 make stripe-event TYPE=customer.subscription.deleted ORG=demo-org                   # canceled: Free again
@@ -253,7 +254,7 @@ Details per technology: [stack.md](stack.md). Details per feature: [features/](f
 
 | Topic | Where to look |
 |---|---|
-| Rails 8.1 / Ruby 3.4 | `Gemfile`, `Gemfile.lock` (Rails 8.1.4.1), `Dockerfile`, [ADR 0012](adr/0012-rails-8-1-on-ruby-3-4-monolith.md), Rails 8 `rate_limit` in `app/controllers/api/` |
+| Rails 8.1 / Ruby 3.4 | `Gemfile`, `Gemfile.lock` (Rails 8.1.4.1), `Dockerfile`, [ADR 0012](adr/0012-rails-8-1-on-ruby-3-4-monolith.md), Rails 8 `rate_limit` in `app/controllers/v1/` |
 | Hotwire | Turbo Streams dashboard (`app/channels/organization_stream_channel.rb`, `app/jobs/dashboard_refresh_job.rb`), Turbo Frames (modals, `/about`), Stimulus in `app/javascript/controllers/`; http://localhost:3100/dashboard |
 | Tailwind | `tailwindcss-rails` 4.7, `app/assets/tailwind/`, views in `app/views/`; the `css` compose service |
 | PostgreSQL | `db/structure.sql` (trigger, partial indexes, jsonb), `strong_migrations`, `database_consistency` in `make lint`, `/pghero`, `EXPLAIN` in `make bench` |

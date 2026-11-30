@@ -1,7 +1,7 @@
 # The in-house SERP algorithm (ADR 0024): pages are generated locally as HTML, one markup family per
 # engine, and parsed back into one normalized structure. No search engine is ever contacted.
 module Serp
-  ENGINES = %w[google bing].freeze
+  SOURCES = %w[google bing].freeze
 
   CACHE_TTL = 1.hour
 
@@ -14,7 +14,7 @@ module Serp
       return [ cached, true ] if cached
     end
 
-    result = parse(query.engine, PageGenerator.html(query))
+    result = parse(query.source, PageGenerator.html(query))
     Rails.cache.write(query.cache_key, result, expires_in: CACHE_TTL)
     [ result, false ]
   end

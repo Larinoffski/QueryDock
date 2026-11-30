@@ -13,7 +13,7 @@ Decisions behind this document: ADR 0029 (hosted Checkout and Customer Portal), 
 | Subscription state | `POST /stripe/webhooks` → `StripeEvent` → `ProcessStripeEventJob` | receives `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed` |
 | Usage-based billing | `ReportUsageJob` every 5 minutes (sidekiq-cron) | sends Billing Meter Events: event name `STRIPE_METER_EVENT_NAME`, payload `stripe_customer_id` + `value`, identifier `org-<id>-<YYYY-MM>-<total>` |
 
-Plans: **free** — 100 searches per month, hard cap; **pro** — base subscription with 5,000 searches included and metered overage. The effective plan is pro while the subscription is `active` or `trialing`, or `past_due` within `STRIPE_PAST_DUE_GRACE_DAYS`; otherwise free limits apply.
+Plans: **free** — 250 searches per month, hard cap; **pro** — base subscription with 10,000 searches included and metered overage. The effective plan is pro while the subscription is `active` or `trialing`, or `past_due` within `STRIPE_PAST_DUE_GRACE_DAYS`; otherwise free limits apply.
 
 Webhook handling: signature verified on the raw body with a 300 s tolerance; bodies over 1 MB → 413; per-IP rate limit (`STRIPE_WEBHOOK_RATE_LIMIT`); duplicate event ids are acknowledged without reprocessing; subscription and invoice events carry separate ordering watermarks so an older event never overwrites a newer state; processed events are pruned after `STRIPE_EVENT_RETENTION_DAYS` (default 90).
 
@@ -60,7 +60,7 @@ No code changes; configuration only. Names of dashboard screens change over time
 2. **Billing Meter.** Create a meter with event name `querydock_searches` (or set `STRIPE_METER_EVENT_NAME` to yours), aggregation **sum**, customer mapping by payload key `stripe_customer_id`, value key `value` — the job sends exactly these keys.
 3. **Product and prices.** Product "Pro" with two monthly prices:
    - base: flat recurring price;
-   - metered: usage-based price attached to the meter, **graduated tiers** — first 5,000 units at 0, then the overage unit price. The included volume lives in the tiers, the app reports all usage.
+   - metered: usage-based price attached to the meter, **graduated tiers** — first 10,000 units at 0, then the overage unit price. The included volume lives in the tiers, the app reports all usage.
 4. **Customer Portal.** Configure it in the dashboard: allow payment-method updates, invoice history and cancellation; disable switching to prices other than the Pro ones.
 5. **Env files.** In `envs/local.env`: `STRIPE_API_BASE=https://api.stripe.com`, `STRIPE_PRICE_PRO_BASE=price_…`, `STRIPE_PRICE_PRO_METERED=price_…`.
 6. **Secrets.** Create `envs/secrets/local.env` from `envs/secrets.env.example` with `STRIPE_API_KEY=sk_test_…`.
@@ -77,7 +77,7 @@ No code changes; configuration only. Names of dashboard screens change over time
 2. **Keys.** Prefer a **restricted key** (`rk_live_…`) limited to what the app calls: customers, Checkout Sessions, Customer Portal sessions, Billing Meter Events, read access to subscriptions and invoices. Store it in the platform secret store as `STRIPE_API_KEY` (ADR 0006) — never in a file on disk. For CI config validation use GitHub Environments secrets.
 3. **Webhook endpoint.** In the dashboard add `https://<APP_HOSTS host>/stripe/webhooks`, subscribe to the six events listed in section 1, set its API version to the gem's (section 2), and store its signing secret as `STRIPE_WEBHOOK_SECRET` in the platform secret store. Each endpoint (staging, production) has its own secret.
 4. **Infrastructure requirements.** Redis with persistence (AOF) — the `billable:` counter is the billing source; Sidekiq workers and sidekiq-cron running (`ReportUsageJob`, `PruneStripeEventsJob`); TLS-only with HSTS at the edge.
-5. **Before the first real customer.** Run the full flow once in live mode with a real card and refund it; verify the first invoice includes base + metered usage with the 5,000 free tier; confirm the billing cycle is anchored to the first of the month.
+5. **Before the first real customer.** Run the full flow once in live mode with a real card and refund it; verify the first invoice includes base + metered usage with the 10,000 free tier; confirm the billing cycle is anchored to the first of the month.
 6. **Rotation.** Rotate `STRIPE_API_KEY` by creating a new key, deploying it, then revoking the old one; rotate the webhook signing secret through the endpoint's "roll secret" option, which keeps the old secret valid for a grace window.
 
 ## 7. Known limitations

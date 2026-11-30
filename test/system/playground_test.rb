@@ -7,7 +7,7 @@ class PlaygroundTest < ApplicationSystemTestCase
 
     assert_text "count against your monthly quota"
     fill_in "Query", with: "coffee beans"
-    select "Bing", from: "Engine"
+    select "Bing", from: "Source"
     click_button "Search"
 
     assert_selector "#playground-result", text: "Organic results"
@@ -25,7 +25,7 @@ class PlaygroundTest < ApplicationSystemTestCase
     assert_no_selector "#raw-json", visible: :visible
     click_button "Raw JSON"
 
-    assert_selector "#raw-json", text: "\"organic_results\""
+    assert_selector "#raw-json", text: "\"organic\""
 
     within("#playground-result") do
       assert_text "curl -H \"Authorization: Bearer $QUERYDOCK_KEY\""
@@ -36,14 +36,14 @@ class PlaygroundTest < ApplicationSystemTestCase
   end
 
   test "an exhausted free quota is explained" do
-    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 100)
+    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 250)
     sign_in users(:alice)
     visit playground_path
 
     fill_in "Query", with: "coffee"
     click_button "Search"
 
-    assert_selector "#playground-error", text: "monthly quota of 100 searches"
+    assert_selector "#playground-error", text: "monthly quota of 250 searches"
   end
 
   private

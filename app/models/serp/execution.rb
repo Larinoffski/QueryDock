@@ -1,4 +1,4 @@
-# One metered search, shared by the JSON API and the playground (ADR 0034): reserves a unit of the
+# One metered search, shared by the results API and the playground (ADR 0034): reserves a unit of the
 # organization's quota, serves the SERP (from the shared cache when possible), yields the result so
 # the caller can deliver it, and only then bills it. A failure after the reserve releases it.
 module Serp
@@ -46,10 +46,10 @@ module Serp
     private
       def payload(result, seconds, cached)
         {
-          search_metadata: { id: SecureRandom.uuid, status: "Success", engine: @query.engine, created_at: Time.current.iso8601, total_time_taken: seconds.round(3), cached: },
-          search_parameters: @query.to_echo,
-          search_information: { total_results: result[:total_results], page: @query.page },
-          **result.slice(:organic_results, :ads, :related_questions, :related_searches, :pagination)
+          request: { id: SecureRandom.uuid, **@query.to_echo, created_at: Time.current.iso8601, duration_ms: (seconds * 1000).round, cached: },
+          results: result.slice(:organic, :ads, :questions, :related),
+          info: { total_results: result[:total_results] },
+          pagination: result[:pagination]
         }
       end
   end
