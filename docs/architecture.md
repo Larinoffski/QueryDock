@@ -23,7 +23,7 @@ flowchart LR
 
     Browser -->|"HTML, Turbo"| App
     Browser <-->|"WebSocket, Turbo Streams"| Cable
-    Client -->|"GET /api/v1/search"| App
+    Client -->|"GET /v1/results"| App
     Browser -->|"SAML redirect and POST"| IdP
     IdP -->|"POST ACS, SCIM"| App
     App --> PG
@@ -55,14 +55,14 @@ Key invariants:
 sequenceDiagram
     autonumber
     participant C as API client
-    participant A as Api::V1::SearchController
+    participant A as V1::ResultsController
     participant R as Redis
     participant S as Serp (generator and parser)
     participant P as PostgreSQL
     participant J as Sidekiq
     participant U as Dashboard (Turbo Stream)
 
-    C->>A: GET /api/v1/search with Bearer key
+    C->>A: GET /v1/results with Bearer key
     A->>R: IP rate limit (fail open)
     A->>P: authenticate key by SHA-256 digest
     A->>A: scope check (search)
@@ -81,7 +81,7 @@ sequenceDiagram
     J->>U: broadcast re-rendered live block
 ```
 
-Order of checks: IP limit, key (401), scope (403), key and organization limits (429 `rate_limited`), parameters (400), quota (429 `quota_exceeded`). Code: `app/controllers/api/`, `app/models/serp/execution.rb`, `app/models/serp.rb`, `app/models/usage.rb`.
+Order of checks: IP limit, key (401), scope (403), key and organization limits (429 `rate_limited`), parameters (400), quota (429 `quota_exceeded`). Code: `app/controllers/v1/`, `app/models/serp/execution.rb`, `app/models/serp.rb`, `app/models/usage.rb`.
 
 Key invariants:
 

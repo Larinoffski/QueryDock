@@ -11,12 +11,12 @@
       <% end %>
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <%= form.label :engine, t(".engine"), class: "field-label" %>
-          <%= form.select :engine, Serp::ENGINES.map { |engine| [ engine.capitalize, engine ] }, { selected: @query.engine }, class: "field-input" %>
+          <%= form.label :source, t(".source"), class: "field-label" %>
+          <%= form.select :source, Serp::SOURCES.map { |source| [ source.capitalize, source ] }, { selected: @query.source }, class: "field-input" %>
         </div>
         <div class="sm:col-span-2">
-          <%= form.label :q, t(".q"), class: "field-label" %>
-          <%= form.text_field :q, value: @query.q, required: true, maxlength: Serp::Query::MAX_QUERY_LENGTH, autofocus: true, placeholder: t(".q_placeholder"), class: "field-input" %>
+          <%= form.label :query, t(".query"), class: "field-label" %>
+          <%= form.text_field :query, value: @query.query, required: true, maxlength: Serp::Query::MAX_QUERY_LENGTH, autofocus: true, placeholder: t(".query_placeholder"), class: "field-input" %>
         </div>
         <div>
           <%= form.label :page, t(".page"), class: "field-label" %>

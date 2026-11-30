@@ -4,7 +4,7 @@ class Serp::ExecutionTest < ActiveSupport::TestCase
   setup do
     @organization = organizations(:acme)
     @api_key = api_keys(:acme)
-    @query = Serp::Query.new(engine: "google", q: "coffee beans")
+    @query = Serp::Query.new(source: "google", query: "coffee beans")
   end
 
   def run_execution(&block)
@@ -17,7 +17,8 @@ class Serp::ExecutionTest < ActiveSupport::TestCase
     result = run_execution
 
     assert_equal [ 1, 1, 1 ], counters
-    assert_equal "Success", result.payload.dig(:search_metadata, :status)
+    assert_equal "google", result.payload.dig(:request, :source)
+    assert_equal %i[request results info pagination], result.payload.keys
   end
 
   test "a failure in the block releases the reserve and bills nothing" do

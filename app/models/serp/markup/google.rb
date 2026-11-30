@@ -8,9 +8,9 @@ module Serp
         wording = page.wording
         Nokogiri::HTML::Builder.new(encoding: "UTF-8") { |doc|
           doc.html(lang: query.language) {
-            doc.head { doc.title "#{query.normalized_q} - Google Search" }
+            doc.head { doc.title "#{query.normalized_query} - Google Search" }
             doc.body {
-              doc.form(id: "tsf", action: "/search") { doc.input(name: "q", value: query.normalized_q, class: "gLFyf") }
+              doc.form(id: "tsf", action: "/search") { doc.input(name: "q", value: query.normalized_query, class: "gLFyf") }
               doc.div(id: "result-stats") {
                 doc.text format(wording[:results], count: Markup.number(page.total_results, wording[:delimiter]))
                 doc.nobr " #{format(wording[:seconds], seconds: page.seconds)}"
@@ -78,7 +78,7 @@ module Serp
       end
 
       def self.link(query, page)
-        "https://www.google.com/search?q=#{CGI.escape(query.normalized_q)}&hl=#{query.language}&gl=#{query.country}&start=#{(page - 1) * 10}"
+        "https://www.google.com/search?q=#{CGI.escape(query.normalized_query)}&hl=#{query.language}&gl=#{query.country}&start=#{(page - 1) * 10}"
       end
     end
   end

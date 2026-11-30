@@ -1,0 +1,60 @@
+# GET /v1/results: validates, meters, serves a SERP (from the shared cache when possible) and
+# logs the request as a Search. Order of checks: key, scope, rate limit, parameters, quota.
+module V1
+  class ResultsController < BaseController
+    # source and query are stored in the engine and q columns of Search; the rest goes to its params column.
+    LOGGED_PARAMS = %w[page country language no_cache].freeze
+
+    before_action { require_scope(:search) }
+    # Per key, then per organization so that many keys do not multiply the throughput. Both count
+    # every request, cached or not, no_cache included.
+    rate_limit to: Rails.configuration.x.api.rate_limit, within: Rails.configuration.x.api.rate_window,
+      by: -> { Current.api_key.token_digest }, with: :key_rate_limited, store: RateLimitStore.new, name: "key"
+    rate_limit to: Rails.configuration.x.api.org_rate_limit, within: Rails.configuration.x.api.rate_window,
+      by: -> { Current.organization.id }, with: :key_rate_limited, store: RateLimitStore.new, name: "org"
+    around_action :record_search
+
+    def show
+      query = Serp::Query.from_params(params)
+      raise V1::Error.new(:invalid_parameter, details: query.errors.full_messages.to_sentence) unless query.valid?
+
+      Serp::Execution.run(query, organization: Current.organization, api_key: Current.api_key) do |result|
+        @cached = result.cached
+        render json: result.payload
+      end
+    rescue Serp::Execution::QuotaExceeded => error
+      raise V1::Error.new(:quota_exceeded, plan: error.plan, limit: error.limit)
+    end
+
+    private
+      def key_rate_limited
+        rate_limited(Rails.configuration.x.api.rate_window)
+      end
+
+      # Lograge logs the length of query, never query itself (see config/initializers/lograge.rb).
+      def append_info_to_payload(payload)
+        super
+        payload[:query_length] = params[:query].to_s.length
+      end
+
+      # Wraps the checks after the rate limits (and the scope check), so parameter and quota
+      # refusals are logged. Not logged: 401 and 403 (they run before) and rate-limited requests
+      # (a flood must not turn into a flood of rows). ADR 0027 lists the logged statuses.
+      def record_search
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        begin
+          yield
+        rescue V1::Error => error
+          @error_code = error.code
+          render_error(error)
+        end
+        log_search(((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round)
+      end
+
+      def log_search(duration_ms)
+        Search.log(Current.organization, api_key: Current.api_key, engine: request.query_parameters["source"], q: request.query_parameters["query"],
+          params: request.query_parameters.slice(*LOGGED_PARAMS),
+          status: @error_code&.to_s || "success", http_status: response.status, duration_ms:, cached: @cached || false)
+      end
+  end
+end

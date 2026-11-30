@@ -80,8 +80,8 @@ class DashboardTest < ApplicationSystemTestCase
 
   private
     def api_search(query, key: :acme)
-      uri = URI("#{Capybara.current_session.server_url}/api/v1/search")
-      uri.query = URI.encode_www_form(engine: "google", q: query)
+      uri = URI("#{Capybara.current_session.server_url}/v1/results")
+      uri.query = URI.encode_www_form(source: "google", query:)
       response = Net::HTTP.get_response(uri, bearer(key))
 
       assert_equal "200", response.code

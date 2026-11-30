@@ -12,7 +12,7 @@ es:
       duration: Duración
       empty: Todavía no hay búsquedas. Envía una desde el playground o con una clave
         de API.
-      engine: Motor
+      engine: Fuente
       limit_reached: Has alcanzado el límite de tu plan.
       of_limit: de %{limit} este mes
       overage: "%{count} búsquedas por encima de lo incluido se facturan como consumo."

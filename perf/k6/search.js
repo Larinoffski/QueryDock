@@ -1,6 +1,6 @@
-// make load: constant arrival rate against /api/v1/search (see docs/performance.md).
+// make load: constant arrival rate against /v1/results (see docs/performance.md).
 // About 70% of the requests ask for a hot query (warmed in setup, so cache hits) and 30% for a
-// query nobody asked before (cache misses), on both engines. Keys come from /out/keys.txt.
+// query nobody asked before (cache misses), on both sources. Keys come from /out/keys.txt.
 import http from 'k6/http';
 import { check } from 'k6';
 import { Rate } from 'k6/metrics';
@@ -10,15 +10,15 @@ const DURATION = __ENV.DURATION || '60s';
 const HOT_QUERIES = parseInt(__ENV.HOT_QUERIES || '200');
 const HIT_SHARE = parseFloat(__ENV.HIT_SHARE || '0.7');
 const BASE_URL = __ENV.BASE_URL || 'http://app:3000';
-const ENGINES = ['google', 'bing'];
+const SOURCES = ['google', 'bing'];
 const WORDS = ['coffee', 'laptop', 'hotel', 'flights', 'pizza', 'running', 'shoes', 'insurance', 'python', 'rails', 'recipes', 'weather'];
 
 const keys = open('/out/keys.txt').split('\n').map((line) => line.trim()).filter(Boolean);
 if (keys.length === 0) throw new Error('/out/keys.txt has no API keys');
 
 const hot = Array.from({ length: HOT_QUERIES }, (_, i) => ({
-  engine: ENGINES[i % 2],
-  q: `${WORDS[i % WORDS.length]} ${WORDS[(i * 5) % WORDS.length]} hot ${i}`,
+  source: SOURCES[i % 2],
+  query: `${WORDS[i % WORDS.length]} ${WORDS[(i * 5) % WORDS.length]} hot ${i}`,
 }));
 
 const cacheHit = new Rate('cache_hit');
@@ -44,9 +44,9 @@ export const options = {
 };
 
 // __VU and __ITER exist only inside the default function; setup() has neither, so it uses key 0.
-function get(engine, q, kind, slot = 0) {
+function get(source, query, kind, slot = 0) {
   const key = keys[slot % keys.length];
-  return http.get(`${BASE_URL}/api/v1/search?engine=${engine}&q=${encodeURIComponent(q)}`, {
+  return http.get(`${BASE_URL}/v1/results?source=${source}&query=${encodeURIComponent(query)}`, {
     headers: { Authorization: `Bearer ${key}` },
     tags: { kind },
   });
@@ -54,8 +54,8 @@ function get(engine, q, kind, slot = 0) {
 
 // Fills the cache with the hot pool so that its requests are hits from the first second.
 export function setup() {
-  for (const { engine, q } of hot) {
-    const res = get(engine, q, 'warmup');
+  for (const { source, query } of hot) {
+    const res = get(source, query, 'warmup');
     if (res.status !== 200) throw new Error(`warm-up failed: ${res.status} ${res.body}`);
   }
 }
@@ -63,13 +63,13 @@ export function setup() {
 export default function () {
   let res;
   if (Math.random() < HIT_SHARE) {
-    const query = hot[Math.floor(Math.random() * hot.length)];
-    res = get(query.engine, query.q, 'hit', __VU + __ITER);
+    const hit = hot[Math.floor(Math.random() * hot.length)];
+    res = get(hit.source, hit.query, 'hit', __VU + __ITER);
   } else {
-    res = get(ENGINES[Math.floor(Math.random() * 2)], `cold ${__VU} ${__ITER} ${Date.now()} ${Math.random()}`, 'miss', __VU + __ITER);
+    res = get(SOURCES[Math.floor(Math.random() * 2)], `cold ${__VU} ${__ITER} ${Date.now()} ${Math.random()}`, 'miss', __VU + __ITER);
   }
   const ok = check(res, { 'status 200': (r) => r.status === 200 });
-  if (ok) cacheHit.add(res.json('search_metadata.cached') === true);
+  if (ok) cacheHit.add(res.json('request.cached') === true);
 }
 
 const ms = (value) => (value === undefined ? 'n/a' : `${value.toFixed(1)} ms`);
