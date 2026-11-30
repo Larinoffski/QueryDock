@@ -17,7 +17,7 @@ COMPOSE = env $(addprefix -u ,$(ENV_FILE_KEYS)) docker compose -f compose.yaml -
 RUN = $(COMPOSE) run --rm app
 
 .DEFAULT_GOAL := help
-.PHONY: help check-env config build up down ps logs sh console db-prepare seed api-key stripe-event test lint lint-staged fmt annotate hooks seed-volume bench profile load terraform-validate terraform-fmt
+.PHONY: help check-env config build up down rebuild ps logs sh console db-prepare seed api-key stripe-event test lint lint-staged fmt annotate hooks seed-volume bench profile load terraform-validate terraform-fmt
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -38,6 +38,15 @@ up: ## Start services in the background (app on http://localhost:3100)
 
 down: ## Stop services
 	$(COMPOSE) down
+
+# Destroys the local data (database, Redis): refuses to run without CONFIRM=yes and outside local.
+rebuild: ## Rebuild the local stack from scratch, DELETES local data: make rebuild CONFIRM=yes
+	@test "$(ENV)" = local || { echo "rebuild: only for ENV=local" >&2; exit 1; }
+	@test "$(CONFIRM)" = yes || { echo "rebuild: deletes the local database and Redis data; run: make rebuild CONFIRM=yes" >&2; exit 1; }
+	$(COMPOSE) down --volumes --remove-orphans
+	$(COMPOSE) build --pull --no-cache
+	$(COMPOSE) up -d --wait
+	$(RUN) bin/rails db:seed
 
 ps: ## List services
 	$(COMPOSE) ps
