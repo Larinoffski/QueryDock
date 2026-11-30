@@ -1,31 +1,22 @@
 # QueryDock
 
-A multi-tenant search results (SERP) API built as a Rails 8.1 monolith: organizations sign up, create API keys, call a metered search endpoint and watch usage, billing and audit trails in a live Hotwire dashboard. Enterprise organizations sign in through SAML and provision users through SCIM. No real search engine is called: result pages are generated locally and parsed with Nokogiri. Everything runs in Docker through `make`, with fake keys and no secrets.
+A small SaaS around a search results API. A team signs up, issues API keys and calls `GET /v1/results` to get a search results page as structured JSON; every request counts against the team's plan, paid usage goes to Stripe, and the team watches it all in a dashboard that updates live. Larger customers bring their own identity provider. The search engines are simulated — result pages are generated locally and parsed back — so the interesting parts are everything around them: metering, money, tenancy and access. One Rails 8.1 application, run entirely in Docker through `make`, with fake keys and no secrets.
 
-## Features
+## What is worth a look
 
-**Search API**
-- `GET /v1/results` for Google-like and Bing-like pages, with country, language, pagination and JSON errors translated to EN/ES ([docs/api.md](docs/api.md), [OpenAPI 3.1](docs/openapi.yaml))
-- API keys stored as SHA-256 digests, per-key, per-organization and per-IP rate limits, monthly quota reserved atomically in Redis (Lua), shared cache
+**Usage that is counted once and billed once.** Each request reserves a unit of quota in Redis (Lua, atomic per organization and key) before any work and gives it back if the request fails; only served responses reach a separate billing counter. Usage goes to Stripe Billing Meters in two phases — the intended total is committed before the HTTP call and resent with the same identifier after any failure — so a crash can neither lose nor double a charge. Webhooks are verified, stored once and applied in order even when Stripe delivers them out of order. → [docs/features/billing.md](docs/features/billing.md)
 
-**Billing**
-- Free and Pro plans through Stripe Checkout and Customer Portal, idempotent webhooks, usage-based billing with Stripe Billing Meters ([docs/stripe.md](docs/stripe.md))
-- Local billing without Stripe: stripe-mock plus a signed-event simulator (`make stripe-event`)
+**Teams that cannot see each other.** Every customer record belongs to an organization and is reached only through it; a dedicated test proves a member of one team gets 404 on another's data, including the live dashboard stream. Roles are owner, admin and member, without a policy gem. → [docs/features/accounts-and-organizations.md](docs/features/accounts-and-organizations.md)
 
-**Dashboard**
-- Live dashboard over Turbo Streams (quota, 14-day chart, latest requests), API key management, playground billed like the API, audit log
-- Organizations, roles (owner, admin, member), invitations, English and Spanish UI
+**Sign-in for companies.** SAML 2.0 per organization, bound to an email domain that platform staff verified, so one company's identity provider can never sign in another company's people; SCIM 2.0 provisioning with immediate deactivation; an audit log the database itself refuses to alter. → [docs/features/sso-and-scim.md](docs/features/sso-and-scim.md)
 
-**Enterprise**
-- SAML 2.0 SP-initiated sign-in per organization with verified email domains, just-in-time provisioning and "require SSO"
-- SCIM 2.0 user provisioning with immediate deactivation; append-only audit log enforced by a database trigger
+**A server-rendered product UI.** Turbo Frames for in-place forms, Turbo Streams over Action Cable for the live usage view, a handful of Stimulus controllers, Tailwind, English and Spanish, a playground that runs the same code path as the API. → [docs/features/dashboard-and-playground.md](docs/features/dashboard-and-playground.md)
 
-**Quality, performance, infrastructure**
-- RuboCop, ERB lint, i18n-tasks, Brakeman, bundler-audit, database_consistency, 96.5% line coverage
-- Benchmarks, stackprof and memory profiles, k6 load runs with measured fixes ([docs/performance.md](docs/performance.md))
-- Terraform layout for AWS ECS Fargate, RDS and ElastiCache, validated in CI ([infra/terraform](infra/terraform/README.md))
+**Measured, not guessed.** Flame graphs, memory profiles, `EXPLAIN ANALYZE` on two million rows and k6 load runs against the production image; the fixes that mattered and the one that did not are both written down. → [docs/performance.md](docs/performance.md)
 
-**Stack:** Ruby 3.4, Rails 8.1, PostgreSQL 18, Redis 8, Sidekiq 8, Stripe (stripe-mock locally), Hotwire (Turbo 2, Stimulus), Tailwind CSS 4, ruby-saml, Puma 8, Docker Compose. Exact versions: `Gemfile.lock`.
+**Built to be checked.** Strict linters and security scanners, 96.5% line coverage, responses validated against the OpenAPI document, a Terraform layout for AWS validated in CI, and 41 decision records explaining the trade-offs. → [docs/stack.md](docs/stack.md)
+
+**Stack:** Ruby 3.4, Rails 8.1, PostgreSQL 18, Redis 8, Sidekiq 8, Hotwire (Turbo, Stimulus), Tailwind CSS 4, Stripe (stripe-mock locally), ruby-saml, Docker Compose, Terraform. Exact versions: `Gemfile.lock`.
 
 ## Quick start
 
@@ -84,7 +75,7 @@ The index is in [docs/README.md](docs/README.md).
 
 | Path | Contents |
 |---|---|
-| `app/` | Rails application: controllers (UI, `api/`, `scim/`, `sso/`), models (`serp/` pipeline, billing, SSO), jobs, channels, views, Stimulus |
+| `app/` | Rails application: controllers (UI, `v1/` JSON API, `scim/`, `sso/`, `admin/`), models (`serp/` pipeline, billing, SSO), jobs, channels, views, Stimulus |
 | `config/`, `db/`, `lib/` | Configuration and locales (EN/ES), `structure.sql` and migrations, rake tasks |
 | `test/` | Minitest unit, integration, system tests and shell checks (`test/scripts`) |
 | `perf/` | Benchmark, profile and k6 scripts |
@@ -97,7 +88,7 @@ The index is in [docs/README.md](docs/README.md).
 ## Quality
 
 - `make lint` enforces RuboCop (rails-omakase plus performance and minitest cops), ERB lint, i18n-tasks (no missing or unused EN/ES keys), Brakeman, bundler-audit and database_consistency.
-- `make test` runs 628 tests and 18 system tests (headless Chromium) at 96.5% line coverage, with a 90% minimum enforced by SimpleCov. Responses are validated against the OpenAPI schema; tenant isolation has its own test.
+- `make test` runs 629 tests and 18 system tests (headless Chromium) at 96.5% line coverage, with a 90% minimum enforced by SimpleCov. Responses are validated against the OpenAPI schema; tenant isolation has its own test.
 - CI runs the same checks without secrets (`ENV=test`), secret scanning (gitleaks), compose validation for every environment and a Terraform validation.
 
 Decisions and trade-offs are recorded in [docs/adr/](docs/adr/).
