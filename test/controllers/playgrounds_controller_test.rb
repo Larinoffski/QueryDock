@@ -67,13 +67,13 @@ class PlaygroundsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the free plan hard cap refuses with a message" do
-    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 100)
+    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 250)
 
     search
 
     assert_response :too_many_requests
-    assert_select "#playground-error", /monthly quota of 100 searches on the Free plan/
-    assert_equal 100, Usage.count(organizations(:acme))
+    assert_select "#playground-error", /monthly quota of 250 searches on the Free plan/
+    assert_equal 250, Usage.count(organizations(:acme))
   end
 
   test "shares the organization rate limit with the API" do

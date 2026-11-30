@@ -155,25 +155,25 @@ class V1::ResultsTest < ActionDispatch::IntegrationTest
   end
 
   test "the free plan hard cap answers 429 quota_exceeded and does not count" do
-    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 100)
+    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 250)
 
     search
 
     assert_response :too_many_requests
     assert_equal "quota_exceeded", json.dig("error", "code")
-    assert_match(/100 searches on the free plan/, json.dig("error", "message"))
-    assert_equal 100, Usage.count(organizations(:acme))
+    assert_match(/250 searches on the free plan/, json.dig("error", "message"))
+    assert_equal 250, Usage.count(organizations(:acme))
     assert_equal "quota_exceeded", Search.where(organization: organizations(:acme)).last.status
   end
 
   test "pro plan allows overage" do
     key = ApiKey.issue!(organization: organizations(:initech), name: "pro")
-    Usage.redis.call("SET", Usage.organization_key(organizations(:initech), Time.now.utc), 5_000)
+    Usage.redis.call("SET", Usage.organization_key(organizations(:initech), Time.now.utc), 10_000)
 
     get "/v1/results", params: { source: "bing", query: "x" }, headers: { "Authorization" => "Bearer #{key.plaintext}" }
 
     assert_response :success
-    assert_equal 5_001, Usage.count(organizations(:initech))
+    assert_equal 10_001, Usage.count(organizations(:initech))
   end
 
   test "rate limit per key: 429 rate_limited with Retry-After, other keys unaffected" do
@@ -236,7 +236,7 @@ class V1::ResultsTest < ActionDispatch::IntegrationTest
 
     assert_equal 1, Usage.billable_count(organizations(:acme))
 
-    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 100)
+    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 250)
     search
 
     assert_response :too_many_requests

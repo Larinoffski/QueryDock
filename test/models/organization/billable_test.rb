@@ -27,7 +27,7 @@ class Organization::BillableTest < ActiveSupport::TestCase
 
       assert_equal "free", @pro.effective_plan, status.inspect
     end
-    assert_equal 100, @pro.monthly_limit
+    assert_equal 250, @pro.monthly_limit
     assert_predicate @pro, :hard_cap?
   end
 
@@ -50,7 +50,7 @@ class Organization::BillableTest < ActiveSupport::TestCase
   end
 
   test "the monthly limit and the hard cap follow the effective plan" do
-    assert_equal 5_000, @pro.monthly_limit
+    assert_equal 10_000, @pro.monthly_limit
     assert_not @pro.hard_cap?
   end
 
