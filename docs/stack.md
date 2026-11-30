@@ -277,7 +277,7 @@ One section per technology the project uses. Every section has the same four par
 
 ## Testing
 
-**Where it is used.** `test/` with Minitest 6.1.0 (`rails/test_help`): `models`, `controllers`, `integration` (including `v1/`, `sso/`, `scim/`), `jobs`, `channels`, `lib`, `system`; shell checks in `test/scripts`. `make test` (test stack, database `querydock_test`) runs 628 tests and 18 system tests at 96.5% line coverage.
+**Where it is used.** `test/` with Minitest 6.1.0 (`rails/test_help`): `models`, `controllers`, `integration` (including `v1/`, `sso/`, `scim/`), `jobs`, `channels`, `lib`, `system`; shell checks in `test/scripts`. `make test` (test stack, database `querydock_test`) runs 629 tests and 18 system tests at 96.5% line coverage.
 
 - **Fixtures**: `test/fixtures/{users,organizations,memberships,api_keys,sso_connections}.yml` (all loaded, `fixtures :all`); helpers in `test/test_helpers/` for sessions, API keys, Stripe and signed SAML responses.
 - **Parallel runs**: `parallelize(workers: :number_of_processors)`; each worker gets a database and a Redis key namespace (`Usage.namespace = "test<N>:"`).
