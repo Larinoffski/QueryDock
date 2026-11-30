@@ -1,74 +1,74 @@
 {
   "total_results": 731371559,
-  "organic_results": [
+  "organic": [
     {
       "position": 1,
       "title": "What is Coffee Beans? Everything you need to know | Sunnyvale",
-      "link": "https://www.sunnyvale.com/news/coffee-beans-827",
-      "displayed_link": "https://www.sunnyvale.com › news › coffee-beans-827",
+      "url": "https://www.sunnyvale.com/news/coffee-beans-827",
+      "display_url": "https://www.sunnyvale.com › news › coffee-beans-827",
       "snippet": "Everything about coffee beans in one place, updated this week. A short introduction to coffee beans, with examples, tips and common mistakes."
     },
     {
       "position": 2,
       "title": "Top 10 facts about Coffee Beans | Silverpine",
-      "link": "https://www.silverpine.com/learn/coffee-beans-514",
-      "displayed_link": "https://www.silverpine.com › learn › coffee-beans-514",
+      "url": "https://www.silverpine.com/learn/coffee-beans-514",
+      "display_url": "https://www.silverpine.com › learn › coffee-beans-514",
       "snippet": "A short introduction to coffee beans, with examples, tips and common mistakes. Step-by-step help with coffee beans, from the basics to advanced techniques."
     },
     {
       "position": 3,
       "title": "How to choose Coffee Beans | Thornbury",
-      "link": "https://www.thornbury.com/guides/coffee-beans-173",
-      "displayed_link": "https://www.thornbury.com › guides › coffee-beans-173",
+      "url": "https://www.thornbury.com/guides/coffee-beans-173",
+      "display_url": "https://www.thornbury.com › guides › coffee-beans-173",
       "snippet": "Learn how coffee beans works, who it is for and what to look at before you decide. Frequently asked questions about coffee beans, answered by specialists."
     },
     {
       "position": 4,
       "title": "The ultimate Coffee Beans checklist | Redkite",
-      "link": "https://www.redkite.com/news/coffee-beans-165",
-      "displayed_link": "https://www.redkite.com › news › coffee-beans-165",
+      "url": "https://www.redkite.com/news/coffee-beans-165",
+      "display_url": "https://www.redkite.com › news › coffee-beans-165",
       "snippet": "Everything about coffee beans in one place, updated this week. A short introduction to coffee beans, with examples, tips and common mistakes."
     },
     {
       "position": 5,
       "title": "Coffee Beans - reviews and comparisons | Amberfield",
-      "link": "https://www.amberfield.com/wiki/coffee-beans-327",
-      "displayed_link": "https://www.amberfield.com › wiki › coffee-beans-327",
+      "url": "https://www.amberfield.com/wiki/coffee-beans-327",
+      "display_url": "https://www.amberfield.com › wiki › coffee-beans-327",
       "snippet": "Step-by-step help with coffee beans, from the basics to advanced techniques. A short introduction to coffee beans, with examples, tips and common mistakes."
     },
     {
       "position": 6,
       "title": "Best Coffee Beans in 2026 | Openatlas",
-      "link": "https://www.openatlas.com/topics/coffee-beans-995",
-      "displayed_link": "https://www.openatlas.com › topics › coffee-beans-995",
+      "url": "https://www.openatlas.com/topics/coffee-beans-995",
+      "display_url": "https://www.openatlas.com › topics › coffee-beans-995",
       "snippet": "Our editors tested coffee beans for thirty days; here is what we found. A short introduction to coffee beans, with examples, tips and common mistakes."
     },
     {
       "position": 7,
       "title": "Coffee Beans for beginners | Northwind",
-      "link": "https://www.northwind.com/guides/coffee-beans-530",
-      "displayed_link": "https://www.northwind.com › guides › coffee-beans-530",
+      "url": "https://www.northwind.com/guides/coffee-beans-530",
+      "display_url": "https://www.northwind.com › guides › coffee-beans-530",
       "snippet": "A short introduction to coffee beans, with examples, tips and common mistakes. Our editors tested coffee beans for thirty days; here is what we found."
     },
     {
       "position": 8,
       "title": "Coffee Beans explained | Fernhill",
-      "link": "https://www.fernhill.com/articles/coffee-beans-893",
-      "displayed_link": "https://www.fernhill.com › articles › coffee-beans-893",
+      "url": "https://www.fernhill.com/articles/coffee-beans-893",
+      "display_url": "https://www.fernhill.com › articles › coffee-beans-893",
       "snippet": "A short introduction to coffee beans, with examples, tips and common mistakes. Our editors tested coffee beans for thirty days; here is what we found."
     },
     {
       "position": 9,
       "title": "Coffee Beans: tips from experts | Everpine",
-      "link": "https://www.everpine.com/guides/coffee-beans-224",
-      "displayed_link": "https://www.everpine.com › guides › coffee-beans-224",
+      "url": "https://www.everpine.com/guides/coffee-beans-224",
+      "display_url": "https://www.everpine.com › guides › coffee-beans-224",
       "snippet": "Compare options for coffee beans and read honest reviews from real people. Everything about coffee beans in one place, updated this week."
     },
     {
       "position": 10,
       "title": "Coffee Beans: the complete guide | Swiftbrook",
-      "link": "https://www.swiftbrook.com/wiki/coffee-beans-541",
-      "displayed_link": "https://www.swiftbrook.com › wiki › coffee-beans-541",
+      "url": "https://www.swiftbrook.com/wiki/coffee-beans-541",
+      "display_url": "https://www.swiftbrook.com › wiki › coffee-beans-541",
       "snippet": "Step-by-step help with coffee beans, from the basics to advanced techniques. Frequently asked questions about coffee beans, answered by specialists."
     }
   ],
@@ -76,76 +76,57 @@
     {
       "position": 1,
       "title": "Official Coffee Beans store",
-      "link": "https://www.maplewood-shop.com/offer/coffee-beans",
-      "displayed_link": "www.maplewood-shop.com",
-      "description": "Trusted by thousands of customers. Fast delivery."
+      "url": "https://www.maplewood-shop.com/offer/coffee-beans",
+      "display_url": "www.maplewood-shop.com",
+      "snippet": "Trusted by thousands of customers. Fast delivery."
     }
   ],
-  "related_questions": [
+  "questions": [
     {
       "question": "What is coffee beans?",
-      "snippet": "Most guides agree that coffee beans is best approached step by step.",
-      "title": "Coffee Beans | Brightpath",
-      "link": "https://www.brightpath.com/faq/coffee-beans"
+      "answer": "Most guides agree that coffee beans is best approached step by step.",
+      "url": "https://www.brightpath.com/faq/coffee-beans"
     },
     {
       "question": "How much does coffee beans cost?",
-      "snippet": "coffee beans is a topic many people search for; the short answer depends on your goals.",
-      "title": "Coffee Beans | Fernhill",
-      "link": "https://www.fernhill.com/faq/coffee-beans"
+      "answer": "coffee beans is a topic many people search for; the short answer depends on your goals.",
+      "url": "https://www.fernhill.com/faq/coffee-beans"
     },
     {
       "question": "Why is coffee beans popular?",
-      "snippet": "coffee beans is a topic many people search for; the short answer depends on your goals.",
-      "title": "Coffee Beans | Oakridge",
-      "link": "https://www.oakridge.com/faq/coffee-beans"
+      "answer": "coffee beans is a topic many people search for; the short answer depends on your goals.",
+      "url": "https://www.oakridge.com/faq/coffee-beans"
     },
     {
       "question": "Who invented coffee beans?",
-      "snippet": "coffee beans is a topic many people search for; the short answer depends on your goals.",
-      "title": "Coffee Beans | Morningstar",
-      "link": "https://www.morningstar.com/faq/coffee-beans"
+      "answer": "coffee beans is a topic many people search for; the short answer depends on your goals.",
+      "url": "https://www.morningstar.com/faq/coffee-beans"
     }
   ],
-  "related_searches": [
-    {
-      "query": "cheap coffee beans"
-    },
-    {
-      "query": "coffee beans vs alternatives"
-    },
-    {
-      "query": "coffee beans near me"
-    },
-    {
-      "query": "coffee beans tips"
-    },
-    {
-      "query": "coffee beans for beginners"
-    },
-    {
-      "query": "how to use coffee beans"
-    },
-    {
-      "query": "coffee beans price"
-    },
-    {
-      "query": "coffee beans reviews"
-    }
+  "related": [
+    "cheap coffee beans",
+    "coffee beans vs alternatives",
+    "coffee beans near me",
+    "coffee beans tips",
+    "coffee beans for beginners",
+    "how to use coffee beans",
+    "coffee beans price",
+    "coffee beans reviews"
   ],
   "pagination": {
-    "current": 1,
-    "next": "https://www.bing.com/search?q=coffee+beans&setlang=en&cc=us&first=11",
-    "other_pages": {
-      "2": "https://www.bing.com/search?q=coffee+beans&setlang=en&cc=us&first=11",
-      "3": "https://www.bing.com/search?q=coffee+beans&setlang=en&cc=us&first=21",
-      "4": "https://www.bing.com/search?q=coffee+beans&setlang=en&cc=us&first=31",
-      "5": "https://www.bing.com/search?q=coffee+beans&setlang=en&cc=us&first=41",
-      "6": "https://www.bing.com/search?q=coffee+beans&setlang=en&cc=us&first=51",
-      "7": "https://www.bing.com/search?q=coffee+beans&setlang=en&cc=us&first=61",
-      "8": "https://www.bing.com/search?q=coffee+beans&setlang=en&cc=us&first=71",
-      "9": "https://www.bing.com/search?q=coffee+beans&setlang=en&cc=us&first=81",
-      "10": "https://www.bing.com/search?q=coffee+beans&setlang=en&cc=us&first=91"
-    }
+    "page": 1,
+    "next_page": 2,
+    "pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
   }
 }

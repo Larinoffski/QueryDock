@@ -68,7 +68,7 @@ Other lifetimes: Redis usage and billable counters 45 days, SERP cache 1 hour, d
 ## Health check, logs, ops pages
 
 - **Health**: `GET /up` returns 200 when the app boots (500 otherwise). The compose healthcheck (`curl -fsS http://localhost:3000/up`) and the ALB health check use it. In production it is exempt from host authorization and from the request log. It does not check PostgreSQL or Redis.
-- **Logs**: production writes to STDOUT, tagged with `request_id`, at `RAILS_LOG_LEVEL`. Lograge emits one JSON line per request (method, path, status, duration, `request_id`, filtered `params`, `q_length`); `q`, keys, tokens and emails are filtered. Locally, `make logs` follows all services.
+- **Logs**: production writes to STDOUT, tagged with `request_id`, at `RAILS_LOG_LEVEL`. Lograge emits one JSON line per request (method, path, status, duration, `request_id`, filtered `params`, `query_length`); `query`, keys, tokens and emails are filtered. Locally, `make logs` follows all services.
 - **Ops pages**: Sidekiq Web (`/sidekiq`) and PgHero (`/pghero`) exist **only in development**, for `users.admin`. Deployed environments have neither; use the platform's own tooling (CloudWatch, RDS insights) ([stack.md](../stack.md#logging-and-ops)).
 - **Backups**: the Terraform layout sets RDS backup retention and deletion protection; nothing in the repository backs up Redis.
 

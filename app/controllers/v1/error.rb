@@ -1,6 +1,6 @@
 # An API error: a stable English code for machines and a message translated for the request's
-# locale (ADR 0027). Raised anywhere in an API request and rendered by Api::BaseController.
-module Api
+# locale (ADR 0027). Raised anywhere in an API request and rendered by V1::BaseController.
+module V1
   class Error < StandardError
     STATUSES = {
       unauthorized: 401, forbidden: 403, invalid_parameter: 400, not_found: 404, rate_limited: 429, quota_exceeded: 429

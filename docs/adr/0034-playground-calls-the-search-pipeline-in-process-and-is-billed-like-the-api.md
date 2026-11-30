@@ -20,7 +20,7 @@ The search is attributed to a key: a chosen active key of the organization, or b
 
 ## Alternatives considered
 
-- Calling `/api/v1/search` over HTTP from the server with a real key: exercises the whole stack, but needs a stored plaintext key, adds a network hop and a second rate limit.
+- Calling `/v1/results` over HTTP from the server with a real key: exercises the whole stack, but needs a stored plaintext key, adds a network hop and a second rate limit.
 - Calling it from the browser with a key typed in by the user: the secret would have to be pasted into a page; no.
 - A free, unmetered playground: simple, but bypasses the quota and the hard cap of the free plan.
 - No key at all for playground searches: needs the usage counters to accept a nil key, an exception in the hot path.

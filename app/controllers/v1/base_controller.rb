@@ -1,7 +1,7 @@
 # Base of the JSON API: no sessions, cookies or CSRF. Authenticates an API key (Authorization:
-# Bearer <key>, or the api_key query parameter) and renders every failure as
+# Bearer <key>, nothing else) and renders every failure as
 # { "error": { "code": "...", "message": "..." } } with the message in the Accept-Language locale.
-module Api
+module V1
   class BaseController < ActionController::API
     include Localizable
 
@@ -16,17 +16,17 @@ module Api
     private
       def render_api_errors
         yield
-      rescue Api::Error => error
+      rescue V1::Error => error
         render_error(error)
       rescue ActiveRecord::RecordNotFound
-        render_error(Api::Error.new(:not_found))
+        render_error(V1::Error.new(:not_found))
       end
 
       # The API has no signed-in user, so no saved preference: params, then Accept-Language.
       def saved_user_locale = nil
 
       def authenticate_api_key
-        api_key = ApiKey.authenticate(bearer_token || params[:api_key]) or raise Api::Error.new(:unauthorized)
+        api_key = ApiKey.authenticate(bearer_token) or raise V1::Error.new(:unauthorized)
         Current.api_key = api_key
         Current.organization = api_key.organization
         Current.ip_address = request.remote_ip
@@ -43,11 +43,11 @@ module Api
       end
 
       def rate_limited(window)
-        raise Api::Error.new(:rate_limited, headers: { "Retry-After" => window.to_i.to_s })
+        raise V1::Error.new(:rate_limited, headers: { "Retry-After" => window.to_i.to_s })
       end
 
       def require_scope(scope)
-        raise Api::Error.new(:forbidden) unless Current.api_key.allows?(scope)
+        raise V1::Error.new(:forbidden) unless Current.api_key.allows?(scope)
       end
 
       def render_error(error)

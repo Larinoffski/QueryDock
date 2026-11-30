@@ -1,11 +1,11 @@
 <% payload = result.payload.deep_stringify_keys %>
 <% json = JSON.pretty_generate(payload) %>
-<% url = api_v1_search_url(locale: nil, **query.to_echo.merge(no_cache: (query.no_cache ? "true" : nil)).compact) %>
+<% url = v1_results_url(locale: nil, **query.to_echo.merge(no_cache: (query.no_cache ? "true" : nil)).compact) %>
 <section id="playground-result" class="mt-8 space-y-6" aria-labelledby="result-title">
   <div class="flex flex-wrap items-baseline justify-between gap-2">
     <h2 id="result-title" class="text-lg font-semibold text-gray-900"><%= t("playgrounds.result.title") %></h2>
     <p class="text-sm text-gray-600">
-      <%= t("playgrounds.result.summary", count: number_with_delimiter(payload.dig("search_information", "total_results").to_i), seconds: payload.dig("search_metadata", "total_time_taken")) %>
+      <%= t("playgrounds.result.summary", count: number_with_delimiter(payload.dig("info", "total_results").to_i), ms: payload.dig("request", "duration_ms")) %>
       <%= status_badge(t("playgrounds.result.cached"), :gray) if result.cached %>
     </p>
   </div>
@@ -13,9 +13,9 @@
   <div class="card">
     <h3 class="text-sm font-semibold text-gray-900"><%= t("playgrounds.result.organic") %></h3>
     <ol class="mt-4 space-y-5">
-      <% payload["organic_results"].each do |item| %>
+      <% payload.dig("results", "organic").each do |item| %>
         <li>
-          <p class="text-xs text-gray-500"><%= item["displayed_link"] %></p>
+          <p class="text-xs text-gray-500"><%= item["display_url"] %></p>
           <p class="text-base font-medium text-indigo-700"><%= item["position"] %>. <%= item["title"] %></p>
           <p class="mt-1 text-sm text-gray-600"><%= item["snippet"] %></p>
         </li>
@@ -23,29 +23,29 @@
     </ol>
   </div>
 
-  <% if payload["ads"].present? %>
+  <% if payload.dig("results", "ads").present? %>
     <div class="card">
       <h3 class="text-sm font-semibold text-gray-900"><%= t("playgrounds.result.ads") %></h3>
       <ul class="mt-4 space-y-4">
-        <% payload["ads"].each do |ad| %>
+        <% payload.dig("results", "ads").each do |ad| %>
           <li>
-            <p class="text-xs text-gray-500"><%= ad["displayed_link"] %></p>
+            <p class="text-xs text-gray-500"><%= ad["display_url"] %></p>
             <p class="font-medium text-gray-900"><%= ad["title"] %></p>
-            <p class="text-sm text-gray-600"><%= ad["description"] %></p>
+            <p class="text-sm text-gray-600"><%= ad["snippet"] %></p>
           </li>
         <% end %>
       </ul>
     </div>
   <% end %>
 
-  <% if payload["related_questions"].present? %>
+  <% if payload.dig("results", "questions").present? %>
     <div class="card">
       <h3 class="text-sm font-semibold text-gray-900"><%= t("playgrounds.result.questions") %></h3>
       <ul class="mt-4 space-y-3">
-        <% payload["related_questions"].each do |question| %>
+        <% payload.dig("results", "questions").each do |question| %>
           <li>
             <p class="font-medium text-gray-900"><%= question["question"] %></p>
-            <p class="text-sm text-gray-600"><%= question["snippet"] %></p>
+            <p class="text-sm text-gray-600"><%= question["answer"] %></p>
           </li>
         <% end %>
       </ul>

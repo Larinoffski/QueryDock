@@ -13,11 +13,11 @@ searches = Integer(ENV.fetch("PROFILE_N", "500"))
 memory_searches = Integer(ENV.fetch("MEMORY_N", "100"))
 words = %w[coffee laptop hotel flights pizza running shoes insurance python rails recipes weather]
 
-# no_cache: always generate and parse; unique q per search, alternating engines.
+# no_cache: always generate and parse; unique query per search, alternating sources.
 workload = lambda do |count|
   count.times do |index|
     q = "#{words[index % words.size]} #{words[(index * 7) % words.size]} #{index}"
-    Serp.search(Serp::Query.new(engine: Serp::ENGINES[index % Serp::ENGINES.size], q:, no_cache: true))
+    Serp.search(Serp::Query.new(source: Serp::SOURCES[index % Serp::SOURCES.size], query: q, no_cache: true))
   end
 end
 workload.call(20) # warm-up: load code, fill method caches

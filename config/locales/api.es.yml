@@ -4,11 +4,11 @@ es:
     attributes:
       serp/query:
         country: país
-        engine: motor
         language: idioma
         no_cache: no_cache
         page: página
-        q: q
+        query: query
+        source: source
   api:
     errors:
       forbidden: Esta clave de API no tiene el permiso necesario.
@@ -19,4 +19,4 @@ es:
       rate_limited: Demasiadas solicitudes. Reduce el ritmo y reintenta pasado el
         tiempo indicado en la cabecera Retry-After.
       unauthorized: 'Falta la clave de API o no es válida. Envíala como "Authorization:
-        Bearer <clave>" o como parámetro api_key.'
+        Bearer <clave>".'

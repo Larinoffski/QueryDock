@@ -8,9 +8,9 @@ module Serp
         wording = page.wording
         Nokogiri::HTML::Builder.new(encoding: "UTF-8") { |doc|
           doc.html(lang: query.language) {
-            doc.head { doc.title "#{query.normalized_q} - Bing" }
+            doc.head { doc.title "#{query.normalized_query} - Bing" }
             doc.body {
-              doc.header(id: "b_header") { doc.input(name: "q", value: query.normalized_q, class: "b_searchbox") }
+              doc.header(id: "b_header") { doc.input(name: "q", value: query.normalized_query, class: "b_searchbox") }
               doc.main(id: "b_content") {
                 doc.div(class: "sb_count") { doc.text format(wording[:count_only], count: Markup.number(page.total_results, wording[:delimiter])) }
                 doc.ol(id: "b_results") {
@@ -79,7 +79,7 @@ module Serp
       end
 
       def self.link(query, page)
-        "https://www.bing.com/search?q=#{CGI.escape(query.normalized_q)}&setlang=#{query.language}&cc=#{query.country}&first=#{(page - 1) * 10 + 1}"
+        "https://www.bing.com/search?q=#{CGI.escape(query.normalized_query)}&setlang=#{query.language}&cc=#{query.country}&first=#{(page - 1) * 10 + 1}"
       end
     end
   end

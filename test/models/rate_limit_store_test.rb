@@ -49,7 +49,7 @@ class RateLimitStoreTest < ActionDispatch::IntegrationTest
   test "API requests are served when the cache cannot count" do
     broken = BrokenStore.new.tap { |store| store.mode = :raise }
     with_class_method(Rails, :cache, -> { broken }) do
-      get "/api/v1/search", params: { engine: "google", q: "coffee" }, headers: { "Authorization" => "Bearer #{ApiKeyTestHelper::TOKENS.fetch(:acme)}" }
+      get "/v1/results", params: { source: "google", query: "coffee" }, headers: { "Authorization" => "Bearer #{ApiKeyTestHelper::TOKENS.fetch(:acme)}" }
     end
 
     assert_response :success

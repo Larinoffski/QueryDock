@@ -11,22 +11,21 @@ servers:
     description: Local development
 security:
   - bearerAuth: []
-  - apiKeyQuery: []
 paths:
-  /api/v1/search:
+  /v1/results:
     get:
-      operationId: search
-      summary: Run a search
+      operationId: getResults
+      summary: Get the results of a search
       description: |
         Counts one search against the organization's monthly quota (also on a cache hit). Requires
         an API key with the `search` scope. Error messages are translated according to
         `Accept-Language` (`en`, `es`); error codes are always English.
       parameters:
-        - name: engine
+        - name: source
           in: query
           required: true
           schema: { type: string, enum: [google, bing] }
-        - name: q
+        - name: query
           in: query
           required: true
           description: Search query, up to 256 characters, without control characters.
@@ -51,7 +50,7 @@ paths:
           description: The parsed results page.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/SearchResponse" }
+              schema: { $ref: "#/components/schemas/ResultsResponse" }
         "400":
           $ref: "#/components/responses/InvalidParameter"
         "401":
@@ -59,7 +58,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          description: "Not found (`not_found`): unknown path under `/api`, or a method other than GET on this path."
+          description: "Not found (`not_found`): unknown path under `/v1`, or a method other than GET on this path."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -80,10 +79,6 @@ components:
       type: http
       scheme: bearer
       description: "`Authorization: Bearer <api key>`"
-    apiKeyQuery:
-      type: apiKey
-      in: query
-      name: api_key
   responses:
     InvalidParameter:
       description: A parameter is missing or invalid (`invalid_parameter`).
@@ -117,90 +112,81 @@ components:
             message:
               type: string
               description: Human-readable, translated according to `Accept-Language`.
-    SearchResponse:
+    ResultsResponse:
       type: object
-      required: [search_metadata, search_parameters, search_information, organic_results, ads, related_questions, related_searches, pagination]
+      required: [request, results, info, pagination]
       additionalProperties: false
       properties:
-        search_metadata:
+        request:
           type: object
-          required: [id, status, engine, created_at, total_time_taken, cached]
+          required: [id, source, query, page, country, language, created_at, duration_ms, cached]
           additionalProperties: false
           properties:
             id: { type: string }
-            status: { type: string, enum: [Success] }
-            engine: { type: string, enum: [google, bing] }
-            created_at: { type: string, format: date-time }
-            total_time_taken: { type: number, description: Seconds spent producing the results. }
-            cached: { type: boolean }
-        search_parameters:
-          type: object
-          required: [engine, q, page, country, language]
-          additionalProperties: false
-          properties:
-            engine: { type: string }
-            q: { type: string }
+            source: { type: string, enum: [google, bing] }
+            query: { type: string }
             page: { type: integer }
             country: { type: string }
             language: { type: string }
-        search_information:
+            created_at: { type: string, format: date-time }
+            duration_ms: { type: integer, minimum: 0, description: Milliseconds spent producing the results. }
+            cached: { type: boolean }
+        results:
           type: object
-          required: [total_results, page]
+          required: [organic, ads, questions, related]
+          additionalProperties: false
+          properties:
+            organic:
+              type: array
+              items:
+                type: object
+                required: [position, title, url, display_url, snippet]
+                additionalProperties: false
+                properties:
+                  position: { type: integer, minimum: 1 }
+                  title: { type: string }
+                  url: { type: string, format: uri }
+                  display_url: { type: string }
+                  snippet: { type: string }
+            ads:
+              type: array
+              items:
+                type: object
+                required: [position, title, url, display_url, snippet]
+                additionalProperties: false
+                properties:
+                  position: { type: integer, minimum: 1 }
+                  title: { type: string }
+                  url: { type: string, format: uri }
+                  display_url: { type: string }
+                  snippet: { type: string }
+            questions:
+              type: array
+              items:
+                type: object
+                required: [question, answer, url]
+                additionalProperties: false
+                properties:
+                  question: { type: string }
+                  answer: { type: string }
+                  url: { type: string, format: uri }
+            related:
+              type: array
+              items: { type: string }
+        info:
+          type: object
+          required: [total_results]
           additionalProperties: false
           properties:
             total_results: { type: integer }
-            page: { type: integer }
-        organic_results:
-          type: array
-          items:
-            type: object
-            required: [position, title, link, displayed_link, snippet]
-            additionalProperties: false
-            properties:
-              position: { type: integer, minimum: 1 }
-              title: { type: string }
-              link: { type: string, format: uri }
-              displayed_link: { type: string }
-              snippet: { type: string }
-        ads:
-          type: array
-          items:
-            type: object
-            required: [position, title, link, displayed_link, description]
-            additionalProperties: false
-            properties:
-              position: { type: integer, minimum: 1 }
-              title: { type: string }
-              link: { type: string, format: uri }
-              displayed_link: { type: string }
-              description: { type: string }
-        related_questions:
-          type: array
-          items:
-            type: object
-            required: [question, snippet, title, link]
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              snippet: { type: string }
-              title: { type: string }
-              link: { type: string, format: uri }
-        related_searches:
-          type: array
-          items:
-            type: object
-            required: [query]
-            additionalProperties: false
-            properties:
-              query: { type: string }
         pagination:
           type: object
-          required: [current, next, other_pages]
+          required: [page, next_page, pages]
           additionalProperties: false
           properties:
-            current: { type: integer }
-            next: { type: [string, "null"], format: uri }
-            other_pages:
-              type: object
-              description: Page number to the engine's URL of that page.
-              additionalProperties: { type: string, format: uri }
+            page: { type: integer }
+            next_page: { type: [integer, "null"], description: The next page number, null on the last page. }
+            pages:
+              type: array
+              description: The page numbers that can be requested.
+              items: { type: integer, minimum: 1, maximum: 10 }

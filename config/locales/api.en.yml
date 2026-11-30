@@ -4,11 +4,11 @@ en:
     attributes:
       serp/query:
         country: country
-        engine: engine
         language: language
         no_cache: no_cache
         page: page
-        q: q
+        query: query
+        source: source
   api:
     errors:
       forbidden: This API key does not have the required scope.
@@ -19,4 +19,4 @@ en:
       rate_limited: Too many requests. Slow down and retry after the time given in
         the Retry-After header.
       unauthorized: 'Missing or invalid API key. Send it as "Authorization: Bearer
-        <key>" or as the api_key parameter.'
+        <key>".'

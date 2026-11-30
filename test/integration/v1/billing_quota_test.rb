@@ -2,14 +2,14 @@ require "test_helper"
 
 # The search quota follows the effective plan (Organization::Billable): downgrades and unpaid
 # subscriptions are back to the free hard cap, a past due one keeps pro during the grace period.
-class Api::BillingQuotaTest < ActionDispatch::IntegrationTest
+class V1::BillingQuotaTest < ActionDispatch::IntegrationTest
   setup do
     @org = organizations(:initech)
     @key = ApiKey.issue!(organization: @org, name: "pro")
   end
 
   def search
-    get "/api/v1/search", params: { engine: "google", q: "x" }, headers: { "Authorization" => "Bearer #{@key.plaintext}" }
+    get "/v1/results", params: { source: "google", query: "x" }, headers: { "Authorization" => "Bearer #{@key.plaintext}" }
   end
 
   def used(count)
