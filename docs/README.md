@@ -7,6 +7,7 @@
 | [../README.md](../README.md) | Get the overview and the quick start |
 | [walkthrough.md](walkthrough.md) | See every feature working, step by step, and find the code behind each topic |
 | [architecture.md](architecture.md) | Understand containers, request flows (search, billing, SSO and SCIM), the data model and the AWS deployment |
+| [deployment.md](deployment.md) | Know which branch feeds which environment, set up AWS, release, hotfix and roll back step by step |
 
 ## Stack
 

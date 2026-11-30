@@ -1,6 +1,6 @@
 # Operations
 
-How the environments differ, which variables the app needs, what runs on a schedule and what has to be configured before a real deployment. Make targets are in [make.md](../make.md), the variable reference in [envs/README.md](../../envs/README.md), the AWS layout in [infra/terraform/README.md](../../infra/terraform/README.md).
+How the environments differ, which variables the app needs, what runs on a schedule and what has to be configured before a real deployment. Make targets are in [make.md](../make.md), the variable reference in [envs/README.md](../../envs/README.md), the AWS layout in [infra/terraform/README.md](../../infra/terraform/README.md), the release procedure in [deployment.md](../deployment.md).
 
 ## Environments
 
