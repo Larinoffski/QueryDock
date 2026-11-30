@@ -5,6 +5,7 @@
 #  id               :bigint           not null, primary key
 #  deactivated_at   :datetime
 #  role             :string           default("member"), not null
+#  sso_linked_at    :datetime
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
 #  organization_id  :bigint           not null
