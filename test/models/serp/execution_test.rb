@@ -44,11 +44,11 @@ class Serp::ExecutionTest < ActiveSupport::TestCase
   end
 
   test "the free plan hard cap refuses without counting" do
-    Usage.redis.call("SET", Usage.organization_key(@organization, Time.now.utc), 100)
+    Usage.redis.call("SET", Usage.organization_key(@organization, Time.now.utc), 250)
 
     error = assert_raises(Serp::Execution::QuotaExceeded) { run_execution }
 
-    assert_equal [ "free", 100 ], [ error.plan, error.limit ]
+    assert_equal [ "free", 250 ], [ error.plan, error.limit ]
     assert_equal 0, Usage.billable_count(@organization)
   end
 end

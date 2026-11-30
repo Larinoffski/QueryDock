@@ -20,13 +20,13 @@ class DashboardTest < ApplicationSystemTestCase
     sign_in users(:alice)
     visit dashboard_path
 
-    assert_selector "#usage-count", text: "0 of 100 this month"
+    assert_selector "#usage-count", text: "0 of 250 this month"
     assert_text "No searches yet"
     assert_selector "turbo-cable-stream-source[connected]", visible: :all
 
     api_search "espresso machines"
 
-    assert_selector "#usage-count", text: "1 of 100 this month"
+    assert_selector "#usage-count", text: "1 of 250 this month"
     assert_selector "#searches-today", text: "1"
     assert_selector "#recent_searches", text: "espresso machines"
   end
@@ -38,13 +38,13 @@ class DashboardTest < ApplicationSystemTestCase
     assert_selector "turbo-cable-stream-source[connected]", visible: :all
     api_search "espresso machines"
 
-    assert_selector "#usage-count", text: "1 of 100 this month"
+    assert_selector "#usage-count", text: "1 of 250 this month"
 
     # A search inside the same window would be coalesced: open the window.
     Usage.redis.call("DEL", DashboardRefreshJob.lock_key(organizations(:acme).id))
     api_search "second query"
 
-    assert_selector "#usage-count", text: "2 of 100 this month"
+    assert_selector "#usage-count", text: "2 of 250 this month"
     assert_selector "#recent_searches tr:first-child", text: "second query"
   end
 
@@ -59,7 +59,7 @@ class DashboardTest < ApplicationSystemTestCase
 
     assert_selector "#recent_searches", text: "acme visible"
     assert_no_text "globex secret"
-    assert_selector "#usage-count", text: "1 of 100 this month"
+    assert_selector "#usage-count", text: "1 of 250 this month"
   end
 
   test "the language switch translates the dashboard" do

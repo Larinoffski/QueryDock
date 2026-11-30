@@ -30,8 +30,8 @@ class Organization < ApplicationRecord
   # Monthly search limits per plan, in one place. A hard cap refuses searches over the limit;
   # otherwise the limit is the included amount and the overage is billed through Stripe (ADR 0031).
   PLANS = {
-    "free" => { monthly_limit: 100, hard_cap: true },
-    "pro" => { monthly_limit: 5_000, hard_cap: false }
+    "free" => { monthly_limit: 250, hard_cap: true },
+    "pro" => { monthly_limit: 10_000, hard_cap: false }
   }.freeze
 
   enum :plan, PLANS.keys.index_with(&:itself), default: "free", validate: true
