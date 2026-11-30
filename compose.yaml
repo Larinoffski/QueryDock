@@ -27,6 +27,11 @@ x-rails-environment: &rails-environment
   API_IP_RATE_LIMIT: ${API_IP_RATE_LIMIT:?}
   API_IP_RATE_WINDOW_SECONDS: ${API_IP_RATE_WINDOW_SECONDS:?}
   SSO_ALLOW_INTERNAL_METADATA_HOSTS: ${SSO_ALLOW_INTERNAL_METADATA_HOSTS:?}
+  # Optional, with the application's own defaults (ADR 0015: ":-" only for optional variables).
+  SEARCH_LOG_RETENTION_DAYS: ${SEARCH_LOG_RETENTION_DAYS:-30}
+  STRIPE_EVENT_RETENTION_DAYS: ${STRIPE_EVENT_RETENTION_DAYS:-90}
+  STRIPE_WEBHOOK_RATE_LIMIT: ${STRIPE_WEBHOOK_RATE_LIMIT:-300}
+  RAILS_LOG_LEVEL: ${RAILS_LOG_LEVEL:-info}
 
 # One image for app, css and worker; dev target with the code bind-mounted by default.
 x-rails: &rails
