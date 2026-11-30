@@ -1,6 +1,6 @@
 # QueryDock
 
-A multi-tenant SERP API built as a Rails 8.1 monolith: organizations sign up, create API keys, call a metered search endpoint and watch usage, billing and audit trails in a live Hotwire dashboard. Enterprise organizations sign in through SAML and provision users through SCIM. No real search engine is called: result pages are generated locally and parsed with Nokogiri. Everything runs in Docker through `make`, with fake keys and no secrets.
+A multi-tenant search results (SERP) API built as a Rails 8.1 monolith: organizations sign up, create API keys, call a metered search endpoint and watch usage, billing and audit trails in a live Hotwire dashboard. Enterprise organizations sign in through SAML and provision users through SCIM. No real search engine is called: result pages are generated locally and parsed with Nokogiri. Everything runs in Docker through `make`, with fake keys and no secrets.
 
 ## Features
 
@@ -33,8 +33,8 @@ Prerequisites: Docker with Compose v2 and `make`. Nothing else is installed on t
 
 ```sh
 make build     # build the image (once)
-make up        # start app, worker, postgres, redis, stripe-mock, mock SAML IdP
-make seed      # demo data; prints a demo API key and SCIM token once
+make up        # start app, css watcher, worker, postgres, redis, stripe-mock, mock SAML IdP
+make seed      # demo data; prints the demo API keys and a SCIM token once
 ```
 
 Open http://localhost:3100 and sign in at `/session/new` with `demo@example.com` / `Demo-Passw0rd`. Then try the API:
@@ -64,7 +64,9 @@ Every target, parameter and caveat: [docs/make.md](docs/make.md). `make help` li
 
 | Document | Contents |
 |---|---|
-| [docs/walkthrough.md](docs/walkthrough.md) | Hands-on tour of every feature, with a requirement-to-code map |
+| [docs/walkthrough.md](docs/walkthrough.md) | Hands-on tour of every feature, with a technology and feature map |
+| [docs/stack.md](docs/stack.md) | One section per technology: where it is used, why it was chosen, how to see it working |
+| [docs/features/](docs/features/) | Feature guides: accounts, search API, billing, dashboard, SSO and SCIM, security, operations |
 | [docs/architecture.md](docs/architecture.md) | Mermaid diagrams: containers, request flows, data model, AWS deployment |
 | [docs/api.md](docs/api.md) and [docs/openapi.yaml](docs/openapi.yaml) | Search API reference and OpenAPI description |
 | [docs/stripe.md](docs/stripe.md) | Stripe integration, stripe-mock, going live |
@@ -89,16 +91,12 @@ The index is in [docs/README.md](docs/README.md).
 | `envs/` | Committed per-environment configuration (no secrets) |
 | `infra/terraform/` | AWS ECS Fargate layout (network, data, app modules) |
 | `compose*.yaml`, `Dockerfile` | Services and per-environment overlays; `dev` and `prod` image targets |
-| `.github/workflows/` | CI: lint, tests, compose and Terraform validation |
+| `.github/workflows/` | CI: secret scan, compose validation, lint, tests, Terraform validation |
 
 ## Quality
 
 - `make lint` enforces RuboCop (rails-omakase plus performance and minitest cops), ERB lint, i18n-tasks (no missing or unused EN/ES keys), Brakeman, bundler-audit and database_consistency.
-- `make test` runs 626 tests and 18 system tests (headless Chromium) at 96.5% line coverage, with a 90% minimum enforced by SimpleCov. Responses are validated against the OpenAPI schema; tenant isolation has its own test.
-- CI runs the same checks without secrets (`ENV=test`) and a Terraform validation.
+- `make test` runs 627 tests and 18 system tests (headless Chromium) at 96.5% line coverage, with a 90% minimum enforced by SimpleCov. Responses are validated against the OpenAPI schema; tenant isolation has its own test.
+- CI runs the same checks without secrets (`ENV=test`), secret scanning (gitleaks), compose validation for every environment and a Terraform validation.
 
 Decisions and trade-offs are recorded in [docs/adr/](docs/adr/).
-
-## License
-
-TBD
