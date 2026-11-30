@@ -50,7 +50,7 @@ Optional variables, read with defaults:
 | `RAILS_LOG_LEVEL` | `info` | production logger |
 | `PORT`, `PIDFILE` | 3000, none | `config/puma.rb` |
 
-**Gotcha.** `compose.yaml` forwards only the variables listed in its `x-rails-environment` block (plus `WEB_CONCURRENCY` and `RAILS_MAX_THREADS` in the `load` overlay). The optional variables above are read by the app, but a line such as `STRIPE_WEBHOOK_RATE_LIMIT=10` in an `envs/<env>.env` file does **not** reach the Compose containers unless you also add `VAR: ${VAR:-default}` to `compose.yaml`. In the AWS layout they belong in the `app_environment` map of the Terraform root module.
+**Forwarding.** `compose.yaml` forwards only the variables listed in its `x-rails-environment` block (plus `WEB_CONCURRENCY` and `RAILS_MAX_THREADS` in the `load` overlay). The optional variables `SEARCH_LOG_RETENTION_DAYS`, `STRIPE_EVENT_RETENTION_DAYS`, `STRIPE_WEBHOOK_RATE_LIMIT` and `RAILS_LOG_LEVEL` are in that block with the application defaults (`VAR: ${VAR:-default}`), so a value in an env file takes effect. A new variable has to be added to the block, or the containers never see it. In the AWS layout they belong in the `app_environment` map of the Terraform root module.
 
 ## Scheduled jobs and retention windows
 
@@ -100,7 +100,6 @@ Nothing here has run against real infrastructure ([ADR 0041](../adr/0041-terrafo
 
 ## Known limits
 
-- Optional variables are not forwarded by `compose.yaml` (see the gotcha above).
 - `/up` checks only that the app boots, not its dependencies.
 - No Sidekiq Web, PgHero, metrics or error tracking outside development.
 - Production mail delivery, real Stripe ids and real domains are placeholders until configured.

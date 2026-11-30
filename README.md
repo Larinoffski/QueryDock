@@ -96,7 +96,7 @@ The index is in [docs/README.md](docs/README.md).
 ## Quality
 
 - `make lint` enforces RuboCop (rails-omakase plus performance and minitest cops), ERB lint, i18n-tasks (no missing or unused EN/ES keys), Brakeman, bundler-audit and database_consistency.
-- `make test` runs 627 tests and 18 system tests (headless Chromium) at 96.5% line coverage, with a 90% minimum enforced by SimpleCov. Responses are validated against the OpenAPI schema; tenant isolation has its own test.
+- `make test` runs 628 tests and 18 system tests (headless Chromium) at 96.5% line coverage, with a 90% minimum enforced by SimpleCov. Responses are validated against the OpenAPI schema; tenant isolation has its own test.
 - CI runs the same checks without secrets (`ENV=test`), secret scanning (gitleaks), compose validation for every environment and a Terraform validation.
 
 Decisions and trade-offs are recorded in [docs/adr/](docs/adr/).

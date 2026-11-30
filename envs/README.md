@@ -6,7 +6,8 @@ Per-environment configuration. Files here are committed and contain no secrets.
 |---|---|
 | `secrets.env.example` | Template for a secrets file in `secrets/` |
 | `secrets/` | Local secrets, ignored by git (only `.gitkeep` is tracked) |
-| `mock.env` | Fake keys (`mock`, `sk_test_mock`, `whsec_mock`) for `local` and `test`, see ADR 0016 |
+| `mock.env` | Fake keys (`mock`, `sk_test_mock`, `whsec_mock`) for `local`, `test` and the perf-only `load`, see ADR 0016 |
+| `load.env` | Performance runs only (`make load`, ADR 0039); placeholders, never deployed |
 | `local.env` | Local development (Rails `development`) |
 | `test.env` | Test run (database `querydock_test`) |
 | `staging.env`, `production.env` | Deployed environments (Rails `production`), non-secret keys only |
@@ -31,7 +32,7 @@ The Stripe ids in `staging.env` and `production.env` are placeholders (`price_re
 
 ## Load order
 
-Files, later overriding earlier: `envs/<env>.env` → `envs/mock.env` (local and test only) → `$(SECRETS_DIR)/<env>.env` (if present). The Makefile passes them as `--env-file` to compose, and `compose.yaml` hands them to the containers through `environment:` with `${VAR:?}`: a missing variable fails `make config`.
+Files, later overriding earlier: `envs/<env>.env` → `envs/mock.env` (local, test and load only) → `$(SECRETS_DIR)/<env>.env` (if present). The Makefile passes them as `--env-file` to compose, and `compose.yaml` hands them to the containers through `environment:` with `${VAR:?}`: a missing variable fails `make config`.
 
 **Precedence rule: a key defined in any of these files always wins over a shell variable of the same name.** The Makefile unsets exactly those keys in the environment of every compose call (Compose would otherwise let the shell win). The shell, CI or the orchestrator only fill keys that no file defines, such as the staging and production secrets.
 
