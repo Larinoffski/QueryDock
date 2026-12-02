@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@layer components {
+  .card { @apply rounded-lg bg-white p-6 shadow-sm ring-1 ring-gray-900/5; }
+  .field-label { @apply block text-sm font-medium text-gray-900; }
+  .field-input { @apply mt-2 block w-full rounded-md border-0 px-3 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm; }
+  .btn-primary { @apply inline-flex cursor-pointer items-center justify-center rounded-md px-3.5 py-2 text-sm font-semibold shadow-sm bg-indigo-600 text-white hover:bg-indigo-500; }
+  .btn-secondary { @apply inline-flex cursor-pointer items-center justify-center rounded-md px-3.5 py-2 text-sm font-semibold shadow-sm bg-white text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50; }
+  .btn-danger { @apply inline-flex cursor-pointer items-center justify-center rounded-md px-3.5 py-2 text-sm font-semibold shadow-sm bg-white text-red-600 ring-1 ring-inset ring-red-300 hover:bg-red-50; }
+  .link { @apply text-indigo-600 underline hover:text-indigo-500; }
+}

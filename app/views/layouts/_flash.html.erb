@@ -1,0 +1,17 @@
+<%# Toasts. The live region is empty at load; the toasts wait in templates and the Stimulus toasts
+    controller inserts them, so screen readers announce them (each one removes itself, flash controller). %>
+<div data-controller="toasts" class="pointer-events-none fixed inset-x-0 top-20 z-50 px-4 sm:px-6">
+  <div data-toasts-target="region" aria-live="polite" class="flex flex-col items-end gap-3"></div>
+  <% { notice: [ "status", "bg-green-50 text-green-800 ring-green-600/20" ], alert: [ "alert", "bg-red-50 text-red-800 ring-red-600/20" ] }.each do |kind, (role, colors)| %>
+    <% if flash[kind].present? %>
+      <template data-toasts-target="template">
+        <div id="<%= kind %>" role="<%= role %>" data-controller="flash" class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg p-4 text-sm font-medium shadow-lg ring-1 <%= colors %>">
+          <p class="flex-1"><%= flash[kind] %></p>
+          <button type="button" data-action="flash#dismiss" class="cursor-pointer rounded-md opacity-70 hover:opacity-100" aria-label="<%= t("layouts.flash.dismiss") %>">
+            <%= icon :close, classes: "size-4" %>
+          </button>
+        </div>
+      </template>
+    <% end %>
+  <% end %>
+</div>

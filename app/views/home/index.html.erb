@@ -1,0 +1,18 @@
+<main class="mx-auto max-w-2xl px-6 py-16">
+  <h1 class="text-4xl font-bold tracking-tight text-gray-900"><%= t(".title") %></h1>
+  <p class="mt-4 text-lg text-gray-600"><%= t(".lead") %></p>
+
+  <div data-controller="hello"
+       data-hello-hello-value="<%= t("hello.hello") %>"
+       data-hello-goodbye-value="<%= t("hello.goodbye") %>"
+       class="mt-8 rounded-lg bg-indigo-50 p-6">
+    <p data-hello-target="output" class="text-indigo-900"><%= t(".stimulus_pending") %></p>
+    <button type="button" data-action="hello#toggle" class="mt-4 rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
+      <%= t(".toggle") %>
+    </button>
+  </div>
+
+  <%= turbo_frame_tag "about", class: "mt-8 block" do %>
+    <%= link_to t(".about_link"), about_path, class: "text-indigo-600 underline hover:text-indigo-500" %>
+  <% end %>
+</main>

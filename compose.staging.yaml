@@ -1,2 +1,25 @@
 # Overlay for ENV=staging. Deployed environment. Secrets come from the platform, not files.
-services: {}
+# Prod target, no bind mounts. PostgreSQL and Redis are platform services (DB_HOST, REDIS_URL), and
+# there is no stripe-mock: the containers below stay out of this stack.
+services:
+  app:
+    build:
+      target: prod
+    image: querydock:staging
+    command: !reset null
+    volumes: !reset []
+    depends_on: !reset {}
+  css:
+    profiles: [disabled]
+  worker:
+    build:
+      target: prod
+    image: querydock:staging
+    volumes: !reset []
+    depends_on: !reset {}
+  postgres:
+    profiles: [disabled]
+  redis:
+    profiles: [disabled]
+  stripe-mock:
+    profiles: [disabled]
