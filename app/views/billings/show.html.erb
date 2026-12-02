@@ -1,0 +1,57 @@
+<main class="mx-auto max-w-3xl px-6 py-8">
+  <h1 class="text-2xl font-bold text-gray-900"><%= t(".title", organization: @organization.name) %></h1>
+
+  <% if params[:checkout] == "success" %>
+    <p id="checkout-result" role="status" class="mt-6 rounded-md bg-green-50 px-4 py-3 text-sm font-medium text-green-800"><%= t(".checkout_success") %></p>
+  <% elsif params[:checkout] == "cancelled" %>
+    <p id="checkout-result" role="status" class="mt-6 rounded-md bg-gray-50 px-4 py-3 text-sm font-medium text-gray-800"><%= t(".checkout_cancelled") %></p>
+  <% end %>
+
+  <% limit = @organization.monthly_limit %>
+  <dl class="card mt-6 grid gap-6 sm:grid-cols-2">
+    <div>
+      <dt class="text-sm font-medium text-gray-500"><%= t(".plan") %></dt>
+      <dd id="billing-plan" class="mt-1 text-lg font-semibold text-gray-900"><%= t("billings.plans.#{@organization.effective_plan}") %></dd>
+    </div>
+    <div>
+      <dt class="text-sm font-medium text-gray-500"><%= t(".status") %></dt>
+      <dd id="billing-status" class="mt-1 text-lg font-semibold text-gray-900">
+        <%= @organization.subscription_status ? t("billings.statuses.#{@organization.subscription_status}", default: @organization.subscription_status) : t(".no_subscription") %>
+      </dd>
+    </div>
+    <div>
+      <dt class="text-sm font-medium text-gray-500"><%= t(".period_end") %></dt>
+      <dd id="billing-period-end" class="mt-1 text-gray-900"><%= @organization.current_period_end ? l(@organization.current_period_end, format: :long) : t(".none") %></dd>
+    </div>
+    <div>
+      <dt class="text-sm font-medium text-gray-500"><%= t(".usage") %></dt>
+      <dd id="billing-usage" class="mt-1 text-gray-900">
+        <%= t(".usage_of", used: number_with_delimiter(@usage), included: number_with_delimiter(limit)) %>
+        <% if !@organization.hard_cap? && @usage > limit %>
+          <span class="block text-sm text-gray-600"><%= t(".overage", count: number_with_delimiter(@usage - limit)) %></span>
+        <% end %>
+      </dd>
+    </div>
+  </dl>
+
+  <% if @organization.past_due_since && @organization.subscription_status == "past_due" %>
+    <p id="past-due-notice" role="alert" class="mt-6 rounded-md bg-red-50 px-4 py-3 text-sm font-medium text-red-800"><%= t(".past_due", date: l(@organization.past_due_since + Rails.configuration.x.billing.past_due_grace, format: :long)) %></p>
+  <% end %>
+
+  <p class="mt-6 text-sm text-gray-600">
+    <%= @organization.hard_cap? ? t(".free_hint", limit: number_with_delimiter(limit)) : t(".pro_hint", included: number_with_delimiter(limit)) %>
+  </p>
+
+  <% if Current.membership.admin_or_owner? %>
+    <div class="mt-6 flex flex-wrap gap-3">
+      <% unless @organization.subscribed? %>
+        <%= button_to t(".upgrade"), billing_checkout_path, class: "btn-primary", form: { data: { turbo: false } } %>
+      <% end %>
+      <% if @organization.stripe_customer_id %>
+        <%= button_to t(".manage"), billing_portal_path, class: "btn-secondary", form: { data: { turbo: false } } %>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="mt-6 text-sm text-gray-600"><%= t(".owners_only") %></p>
+  <% end %>
+</main>

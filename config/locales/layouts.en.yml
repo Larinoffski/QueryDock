@@ -1,0 +1,17 @@
+---
+en:
+  layouts:
+    nav:
+      billing: Billing
+      brand: QueryDock
+      locale_switcher: Language
+      main: Main navigation
+      members: Members
+      new_organization: New organization
+      organization: Organization
+      organization_settings: Organization settings
+      settings: Settings
+      sign_in: Sign in
+      sign_out: Sign out
+      sign_up: Sign up
+      switch: Switch

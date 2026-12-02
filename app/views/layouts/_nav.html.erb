@@ -1,0 +1,38 @@
+<header class="border-b border-gray-200 bg-white">
+  <nav aria-label="<%= t(".main") %>" class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3 text-sm">
+    <%= link_to t(".brand"), root_path, class: "text-base font-bold text-gray-900" %>
+
+    <% if authenticated? %>
+      <% if Current.organization %>
+        <%= form_with url: current_organization_path, method: :patch, class: "flex items-center gap-2", data: { controller: "auto-submit" } do |form| %>
+          <%= form.label :organization_id, t(".organization"), class: "sr-only" %>
+          <%= form.select :organization_id,
+                options_from_collection_for_select(Current.user.organizations.order(:name), :id, :name, Current.organization.id),
+                {}, class: "rounded-md border-0 py-1 pr-8 text-sm ring-1 ring-inset ring-gray-300", data: { action: "auto-submit#submit" } %>
+          <noscript><%= form.submit t(".switch"), class: "btn-secondary" %></noscript>
+        <% end %>
+        <%= link_to t(".members"), members_path, class: "text-gray-700 hover:text-gray-900" %>
+        <%= link_to t(".billing"), billing_path, class: "text-gray-700 hover:text-gray-900" %>
+        <% if Current.membership.admin_or_owner? %>
+          <%= link_to t(".organization_settings"), edit_organization_path, class: "text-gray-700 hover:text-gray-900" %>
+        <% end %>
+      <% end %>
+      <%= link_to t(".new_organization"), new_organization_path, class: "text-gray-700 hover:text-gray-900" %>
+    <% end %>
+
+    <div class="ml-auto flex items-center gap-4">
+      <% I18n.available_locales.each do |locale| %>
+        <%= link_to locale.to_s.upcase, url_for(locale: locale),
+              class: [ "underline", (locale == I18n.locale ? "font-bold text-gray-900" : "text-indigo-600") ],
+              aria: { current: (locale == I18n.locale ? "true" : nil), label: t(".locale_switcher") } %>
+      <% end %>
+      <% if authenticated? %>
+        <%= link_to t(".settings"), edit_settings_path, class: "text-gray-700 hover:text-gray-900" %>
+        <%= button_to t(".sign_out"), session_path, method: :delete, class: "cursor-pointer text-gray-700 hover:text-gray-900" %>
+      <% else %>
+        <%= link_to t(".sign_in"), new_session_path, class: "text-gray-700 hover:text-gray-900" %>
+        <%= link_to t(".sign_up"), new_registration_path, class: "btn-primary" %>
+      <% end %>
+    </div>
+  </nav>
+</header>
