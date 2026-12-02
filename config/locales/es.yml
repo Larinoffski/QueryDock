@@ -1,0 +1,20 @@
+---
+es:
+  hello:
+    goodbye: Adiós desde Stimulus.
+    hello: Hola desde Stimulus.
+  home:
+    about:
+      back: Volver
+      body: Las páginas de búsqueda se generan localmente y se analizan con Nokogiri.
+        No se llama a ningún buscador real.
+    index:
+      about_link: "¿Qué es esto?"
+      lead: 'Una pequeña API de SERP: organizaciones, claves de API, un endpoint de
+        búsqueda de pago y un panel Hotwire.'
+      stimulus_pending: Stimulus todavía no está conectado.
+      title: QueryDock
+      toggle: Cambiar saludo
+  layouts:
+    application:
+      title: QueryDock

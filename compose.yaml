@@ -1,5 +1,85 @@
 # Base services shared by all environments.
-# Run via make: compose.yaml + compose.$(ENV).yaml.
-name: car_agent
+# Run via make: compose.yaml + compose.$(ENV).yaml, variables from the files listed in the Makefile.
+# Every interpolated variable is required (${VAR:?}); the app gets its configuration only from them.
+name: querydock
 
-services: {}
+x-rails-environment: &rails-environment
+  DEPLOY_ENV: ${DEPLOY_ENV:?}
+  RAILS_ENV: ${RAILS_ENV:?}
+  SECRET_KEY_BASE: ${SECRET_KEY_BASE:?}
+  APP_HOSTS: ${APP_HOSTS:?}
+  DB_HOST: ${DB_HOST:?}
+  DB_PORT: ${DB_PORT:?}
+  DB_NAME: ${DB_NAME:?}
+  DB_USER: ${DB_USER:?}
+  DB_PASSWORD: ${DB_PASSWORD:?}
+  REDIS_URL: ${REDIS_URL:?}
+  STRIPE_API_KEY: ${STRIPE_API_KEY:?}
+  STRIPE_API_BASE: ${STRIPE_API_BASE:?}
+  STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?}
+
+# One image for app, css and worker; dev target with the code bind-mounted by default.
+x-rails: &rails
+  build:
+    context: .
+    target: dev
+  image: querydock:dev
+  environment: *rails-environment
+  volumes:
+    - .:/rails
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    stripe-mock:
+      condition: service_started
+
+services:
+  app:
+    <<: *rails
+    command: sh -c "bin/rails db:prepare tailwindcss:build && exec bin/rails server -b 0.0.0.0 -P /tmp/server.pid"
+    ports:
+      - "127.0.0.1:3100:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/up"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  css:
+    <<: *rails
+    command: bin/rails tailwindcss:watch[always]
+    depends_on: !reset {}
+
+  worker:
+    <<: *rails
+    command: bundle exec sidekiq
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:?}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:?}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  stripe-mock:
+    image: stripe/stripe-mock:v0.206.0
+
+volumes:
+  postgres-data:
