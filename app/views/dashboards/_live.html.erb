@@ -1,0 +1,91 @@
+<%# Re-rendered in every locale by DashboardRefreshJob and swapped in over Turbo Streams. %>
+<% limit = organization.monthly_limit %>
+<% today = organization.searches_today %>
+<% days = organization.daily_search_counts %>
+<% peak = [ days.map(&:last).max, 1 ].max %>
+<div id="dashboard_live" class="mt-8 space-y-8">
+  <dl class="grid gap-4 lg:grid-cols-3">
+    <div class="card lg:col-span-2">
+      <dt class="text-sm font-medium text-gray-500"><%= t("dashboards.live.usage_title") %></dt>
+      <dd class="mt-2">
+        <p id="usage-count" class="text-3xl font-semibold tracking-tight text-gray-900">
+          <%= number_with_delimiter(usage) %>
+          <span class="text-base font-normal text-gray-500"><%= t("dashboards.live.of_limit", limit: number_with_delimiter(limit)) %></span>
+        </p>
+        <div class="mt-4"><%= progress_bar(usage, limit, label: t("dashboards.live.usage_title")) %></div>
+        <p class="mt-3 text-sm text-gray-600">
+          <% if usage > limit && !organization.hard_cap? %>
+            <%= t("dashboards.live.overage", count: number_with_delimiter(usage - limit)) %>
+          <% elsif usage >= limit %>
+            <%= t("dashboards.live.limit_reached") %> <%= link_to t("dashboards.live.upgrade"), billing_path, class: "link" if can_upgrade %>
+          <% else %>
+            <%= t("dashboards.live.remaining", count: number_with_delimiter(limit - usage)) %>
+          <% end %>
+        </p>
+      </dd>
+    </div>
+
+    <div class="grid gap-4">
+      <div class="card">
+        <dt class="text-sm font-medium text-gray-500"><%= t("dashboards.live.plan") %></dt>
+        <dd class="mt-1 flex items-center gap-2 text-lg font-semibold text-gray-900">
+          <span id="dashboard-plan"><%= t("billings.plans.#{organization.effective_plan}") %></span>
+          <% if organization.subscription_status %>
+            <%= status_badge t("billings.statuses.#{organization.subscription_status}", default: organization.subscription_status),
+                  (organization.subscription_status == "active" ? :green : :amber) %>
+          <% end %>
+        </dd>
+      </div>
+      <div class="card">
+        <dt class="text-sm font-medium text-gray-500"><%= t("dashboards.live.today") %></dt>
+        <dd id="searches-today" class="mt-1 text-3xl font-semibold tracking-tight text-gray-900"><%= number_with_delimiter(today) %></dd>
+      </div>
+    </div>
+  </dl>
+
+  <section class="card" aria-labelledby="chart-title">
+    <div class="flex items-baseline justify-between">
+      <h2 id="chart-title" class="text-base font-semibold text-gray-900"><%= t("dashboards.live.chart_title", days: days.size) %></h2>
+      <p class="text-sm text-gray-500"><%= t("dashboards.live.chart_peak", count: number_with_delimiter(peak)) %></p>
+    </div>
+    <svg viewBox="0 0 <%= days.size * 20 %> 100" class="mt-4 h-40 w-full" role="img" aria-label="<%= t("dashboards.live.chart_label", days: days.size, total: days.sum(&:last)) %>">
+      <% days.each_with_index do |(date, count), index| %>
+        <% height = count.zero? ? 1 : [ (count * 100.0 / peak).round, 2 ].max %>
+        <rect x="<%= index * 20 + 2 %>" y="<%= 100 - height %>" width="16" height="<%= height %>" rx="2" class="<%= count.zero? ? "fill-gray-200" : "fill-indigo-500" %>">
+          <title><%= t("dashboards.live.bar", date: l(date, format: :short), count: count) %></title>
+        </rect>
+      <% end %>
+    </svg>
+    <div class="mt-2 flex justify-between text-xs text-gray-500">
+      <span><%= l(days.first.first, format: :short) %></span>
+      <span><%= l(days.last.first, format: :short) %></span>
+    </div>
+  </section>
+
+  <section class="card p-0" aria-labelledby="recent-title">
+    <h2 id="recent-title" class="px-6 pt-6 text-base font-semibold text-gray-900"><%= t("dashboards.live.recent_title") %></h2>
+    <div class="mt-4 overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200 text-sm">
+        <thead class="text-left font-semibold text-gray-900">
+          <tr>
+            <th scope="col" class="px-6 py-3"><%= t("dashboards.live.time") %></th>
+            <th scope="col" class="px-3 py-3"><%= t("dashboards.live.engine") %></th>
+            <th scope="col" class="px-3 py-3"><%= t("dashboards.live.query") %></th>
+            <th scope="col" class="px-3 py-3"><%= t("dashboards.live.status") %></th>
+            <th scope="col" class="px-3 py-3 text-right"><%= t("dashboards.live.duration") %></th>
+            <th scope="col" class="px-6 py-3"><%= t("dashboards.live.cached") %></th>
+          </tr>
+        </thead>
+        <tbody id="recent_searches" class="divide-y divide-gray-100">
+          <% searches = organization.latest_searches %>
+          <% searches.each do |search| %>
+            <%= render "dashboards/search", search: search %>
+          <% end %>
+          <% if searches.empty? %>
+            <tr><td colspan="6" class="px-6 py-8 text-center text-gray-500"><%= t("dashboards.live.empty") %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

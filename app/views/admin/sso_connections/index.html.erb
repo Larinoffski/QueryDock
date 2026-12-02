@@ -1,0 +1,37 @@
+<main class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+  <h1 class="text-2xl font-bold text-gray-900"><%= t(".title") %></h1>
+  <p class="mt-1 text-sm text-gray-600"><%= t(".lead") %></p>
+
+  <div class="card mt-6 overflow-x-auto p-0">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="text-left font-semibold text-gray-900">
+        <tr>
+          <th scope="col" class="px-6 py-3"><%= t(".organization") %></th>
+          <th scope="col" class="px-3 py-3"><%= t(".domain") %></th>
+          <th scope="col" class="px-3 py-3"><%= t(".metadata_url") %></th>
+          <th scope="col" class="px-6 py-3"><span class="sr-only"><%= t(".actions") %></span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @pending.each do |connection| %>
+          <tr id="<%= dom_id(connection) %>">
+            <td class="px-6 py-3 text-gray-900"><%= connection.organization.name %> (<%= connection.organization.slug %>)</td>
+            <td class="px-3 py-3 text-gray-900">
+              <%= connection.email_domain %>
+              <% if @verified_domains.include?(connection.email_domain) %>
+                <%= status_badge(t(".taken"), :red) %>
+              <% end %>
+            </td>
+            <td class="break-all px-3 py-3 text-gray-600"><%= connection.idp_metadata_url %></td>
+            <td class="px-6 py-3 text-right">
+              <%= button_to t(".verify"), verify_admin_sso_connection_path(connection), class: "btn-primary", disabled: @verified_domains.include?(connection.email_domain) %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @pending.empty? %>
+          <tr><td colspan="4" class="px-6 py-8 text-center text-gray-500"><%= t(".empty") %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</main>

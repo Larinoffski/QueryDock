@@ -4,7 +4,7 @@ Guidance for AI coding agents (Claude Code, Codex, Cursor) and humans working in
 
 ## Overview
 
-TBD: one-paragraph project description.
+QueryDock is a small SERP API built as a Rails 8.1 monolith (Ruby 3.4, PostgreSQL 18, Redis 8, Sidekiq, Stripe, Hotwire, Tailwind). Organizations sign up, create API keys, call a paid search endpoint and see usage and billing in a dashboard; enterprise organizations use SAML and SCIM. SERP pages are generated locally and parsed with Nokogiri; no real search engine is called. Configuration is environment variables only (`envs/`, ADR 0014).
 
 ## Commands
 
@@ -12,10 +12,15 @@ Everything runs in Docker. Nothing is installed on the host: no language runtime
 
 - Run commands via `make <target>` or `docker compose exec app <cmd>`.
 - `make help` lists the available targets.
+- `make build`, `make up`, `make down`, `make ps`, `make logs`: the stack (app on http://localhost:3100).
+- `make sh`, `make console`, `make db-prepare`, `make seed`, `make annotate`: work inside the app container.
+- `make test`: tests in the test stack. `make lint`: all linters and static analysis. `make fmt`: autocorrect. `make hooks`: install the pre-commit hook.
+- `make config ENV=<env>`: validate compose files; `ENV` is `local` (default), `test`, `staging`, `production`.
 
 ## Project structure
 
-TBD
+- `app/` Rails app (Hotwire views, Stimulus controllers in `app/javascript/controllers/`), `config/`, `db/`, `test/`.
+- `Dockerfile` (targets `dev`, `prod`), `compose.yaml` + `compose.<env>.yaml`, `envs/`, `docs/adr/`.
 
 ## Conventions
 
@@ -37,8 +42,10 @@ TBD
 ## Testing
 
 - Test first: write a failing test, then the code that makes it pass.
-- Run tests via `make test`.
-- TBD: test layout and tooling once the stack is configured.
+- Run tests via `make test` (it uses the test stack, database `querydock_test`; `test/test_helper.rb` aborts for any database not ending in `_test`).
+- Minitest with fixtures: `test/models`, `test/controllers`, `test/integration`, `test/lib` (stack wiring), `test/system` (headless Chromium).
+- Gates in the test run: Bullet raises on N+1, strong_migrations, WebMock (stripe-mock and localhost allowed), SimpleCov minimum 90% lines. `make lint` must also be green (ADR 0018).
+- User-facing strings go through `t()` in both `en` and `es` (ADR 0019).
 
 ## Security
 

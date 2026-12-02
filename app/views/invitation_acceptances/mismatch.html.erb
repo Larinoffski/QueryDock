@@ -1,0 +1,5 @@
+<main class="mx-auto max-w-md px-6 py-12">
+  <h1 class="text-2xl font-bold text-gray-900"><%= t(".title") %></h1>
+  <p class="mt-4 text-gray-600"><%= t(".body", email: Current.user.email_address) %></p>
+  <%= button_to t(".sign_out"), session_path, method: :delete, class: "btn-secondary mt-6" %>
+</main>

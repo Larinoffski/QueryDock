@@ -1,0 +1,42 @@
+---
+en:
+  api_keys:
+    api_key:
+      active: Active
+      ago: "%{time} ago"
+      never: Never
+      revoke: Revoke
+      revoke_confirm: Revoke "%{name}"? Applications using it stop working immediately.
+      revoked: Revoked
+      unknown: "-"
+    create:
+      copied: Copied!
+      copy: Copy
+      created: API key created.
+      done: Done
+      key_label: Your new key "%{name}"
+      title: Copy your API key now
+      warning: This is the only time the key is shown. Store it somewhere safe; if
+        you lose it, create a new one.
+    destroy:
+      revoked: API key revoked.
+    index:
+      actions: Actions
+      create: Create API key
+      created_by: Created by
+      empty: No API keys yet.
+      last_used: Last used
+      lead: Keys authenticate requests to the search API. Only a prefix is stored
+        visibly; the full key is shown once, when it is created.
+      name: Name
+      prefix: Prefix
+      read_only: Only owners and admins can create or revoke keys.
+      scopes: Scopes
+      status: Status
+      title: API keys
+    new:
+      cancel: Cancel
+      lead: Give the key a name that tells you where it is used.
+      name_placeholder: Production backend
+      submit: Create key
+      title: Create API key

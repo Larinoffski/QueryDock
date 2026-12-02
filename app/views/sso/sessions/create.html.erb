@@ -1,0 +1,9 @@
+<%# The browser continues to the identity provider by itself (meta refresh, which the form-action CSP does not cover); the link is the fallback. %>
+<% content_for :head do %>
+  <meta http-equiv="refresh" content="0; url=<%= @identity_provider_url %>">
+<% end %>
+<main class="mx-auto max-w-md px-6 py-12">
+  <h1 class="text-2xl font-bold text-gray-900"><%= t(".title") %></h1>
+  <p class="mt-2 text-sm text-gray-600"><%= t(".lead") %></p>
+  <p class="mt-6"><%= link_to t(".continue"), @identity_provider_url, class: "btn-primary" %></p>
+</main>

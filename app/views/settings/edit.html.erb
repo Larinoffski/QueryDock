@@ -1,0 +1,17 @@
+<main class="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
+  <h1 class="text-2xl font-bold text-gray-900"><%= t(".title") %></h1>
+
+  <%= form_with model: @user, url: settings_path, method: :patch, class: "card mt-6 space-y-5" do |form| %>
+    <%= render "shared/errors", record: @user %>
+    <div>
+      <%= form.label :name, class: "field-label" %>
+      <%= form.text_field :name, required: true, autocomplete: "name", class: "field-input" %>
+    </div>
+    <div>
+      <%= form.label :locale, class: "field-label" %>
+      <%= form.select :locale, I18n.available_locales.map { |locale| [ t("locales.#{locale}"), locale ] }, { include_blank: t(".locale_automatic") }, class: "field-input" %>
+      <p class="mt-2 text-sm text-gray-500"><%= t(".locale_hint") %></p>
+    </div>
+    <%= form.submit t(".submit"), class: "btn-primary" %>
+  <% end %>
+</main>
