@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars (git-ignored) and adjust. Values here are placeholders, not secrets.
+region            = "eu-west-1"
+certificate_arn   = "arn:aws:acm:eu-west-1:111122223333:certificate/00000000-0000-0000-0000-000000000000"
+app_hosts         = "querydock.example.com"
+files_bucket_name = "example-querydock-production-files"
+image_tag         = "latest"
+
+# Secrets Manager secrets created by hand (plain-string secrets); only ARNs are referenced here.
+secret_arns = {
+  secret_key_base       = "arn:aws:secretsmanager:eu-west-1:111122223333:secret:querydock/secret_key_base-AbCdEf"
+  stripe_api_key        = "arn:aws:secretsmanager:eu-west-1:111122223333:secret:querydock/stripe_api_key-AbCdEf"
+  stripe_webhook_secret = "arn:aws:secretsmanager:eu-west-1:111122223333:secret:querydock/stripe_webhook_secret-AbCdEf"
+}
+
+# Smaller or larger sizes, optional:
+# db_instance_class   = "db.t4g.small"
+# deletion_protection = false

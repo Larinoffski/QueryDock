@@ -1,0 +1,21 @@
+<%# The plaintext key exists only in this response: the reveal panel and nothing else. %>
+<%= turbo_stream.update "new_api_key" do %>
+  <h2 id="new-api-key-title" class="text-lg font-semibold text-gray-900"><%= t(".title") %></h2>
+  <p class="mt-1 text-sm text-gray-600"><%= t(".warning") %></p>
+  <div data-controller="clipboard" data-clipboard-copied-value="<%= t(".copied") %>" class="mt-4">
+    <label for="new-api-key-secret" class="field-label"><%= t(".key_label", name: @api_key.name) %></label>
+    <div class="mt-2 flex gap-2">
+      <input id="new-api-key-secret" type="text" readonly value="<%= @api_key.plaintext %>" data-clipboard-target="source"
+             class="block w-full rounded-md border-0 bg-gray-50 px-3 py-2 font-mono text-sm text-gray-900 ring-1 ring-inset ring-gray-300">
+      <button type="button" data-action="clipboard#copy" data-clipboard-target="button"
+              class="btn-secondary shrink-0">
+        <span data-clipboard-target="label"><%= t(".copy") %></span>
+      </button>
+    </div>
+  </div>
+  <div class="mt-6 flex justify-end">
+    <button type="button" data-action="dialog#close" class="btn-primary"><%= t(".done") %></button>
+  </div>
+<% end %>
+<%= turbo_stream.remove "api_keys_empty" %>
+<%= turbo_stream.prepend "api_keys", partial: "api_keys/api_key", locals: { api_key: @api_key } %>

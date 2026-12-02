@@ -1,0 +1,10 @@
+<%# A read-only value with a copy button (Stimulus clipboard controller). Locals: id, label, value %>
+<div data-controller="clipboard" data-clipboard-copied-value="<%= t("sso_connections.copied") %>">
+  <label for="<%= id %>" class="field-label"><%= label %></label>
+  <div class="mt-2 flex gap-2">
+    <input id="<%= id %>" type="text" readonly autocomplete="off" value="<%= value %>" data-clipboard-target="source" class="field-input font-mono text-xs">
+    <button type="button" data-action="clipboard#copy" data-clipboard-target="button" class="btn-secondary shrink-0">
+      <span data-clipboard-target="label"><%= t("sso_connections.copy") %></span>
+    </button>
+  </div>
+</div>

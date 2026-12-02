@@ -1,0 +1,13 @@
+---
+en:
+  registrations:
+    create:
+      throttled: Too many attempts. Try again later.
+      welcome: Welcome to QueryDock.
+    new:
+      have_account: Already have an account?
+      invited: You were invited to join %{organization}. Create an account to accept.
+      organization_name: Organization name
+      sign_in: Sign in
+      submit: Sign up
+      title: Create your account
