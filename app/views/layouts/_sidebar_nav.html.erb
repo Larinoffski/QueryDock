@@ -1,0 +1,28 @@
+<nav aria-label="<%= t("layouts.nav.main") %>" class="flex flex-1 flex-col gap-y-5">
+  <%= form_with url: current_organization_path, method: :patch, data: { controller: "auto-submit" } do |form| %>
+    <%= form.label :organization_id, t("layouts.nav.organization"), for: "organization_id_#{variant}", class: "block text-xs font-medium text-gray-500" %>
+    <%= form.select :organization_id,
+          options_from_collection_for_select(Current.user.organizations.order(:name), :id, :name, Current.organization.id),
+          {}, id: "organization_id_#{variant}", class: "mt-1 block w-full rounded-md border-0 py-1.5 text-sm text-gray-900 ring-1 ring-inset ring-gray-300", data: { action: "auto-submit#submit" } %>
+    <noscript><%= form.submit t("layouts.nav.switch"), class: "btn-secondary mt-2" %></noscript>
+  <% end %>
+
+  <ul role="list" class="-mx-2 space-y-1">
+    <li><%= nav_item t("layouts.nav.dashboard"), dashboard_path, :dashboard %></li>
+    <li><%= nav_item t("layouts.nav.api_keys"), api_keys_path, :key %></li>
+    <li><%= nav_item t("layouts.nav.playground"), playground_path, :play %></li>
+    <li><%= nav_item t("layouts.nav.billing"), billing_path, :card %></li>
+    <% if Current.membership.admin_or_owner? %>
+      <li><%= nav_item t("layouts.nav.audit_log"), audit_events_path, :list %></li>
+    <% end %>
+    <li><%= nav_item t("layouts.nav.members"), members_path, :users %></li>
+    <li><%= nav_item t("layouts.nav.settings"), edit_settings_path, :cog %></li>
+    <% if Current.membership.admin_or_owner? %>
+      <li><%= nav_item t("layouts.nav.organization_settings"), edit_organization_path, :cog %></li>
+      <li><%= nav_item t("layouts.nav.sso"), sso_connection_path, :key %></li>
+    <% end %>
+    <% if Current.user.admin? %>
+      <li><%= nav_item t("layouts.nav.sso_domains"), admin_sso_connections_path, :users %></li>
+    <% end %>
+  </ul>
+</nav>

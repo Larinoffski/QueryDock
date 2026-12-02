@@ -1,0 +1,10 @@
+<% if record.errors.any? %>
+  <div role="alert" class="mb-6 rounded-md bg-red-50 p-4 text-sm text-red-800">
+    <p class="font-medium"><%= t(".heading", count: record.errors.count) %></p>
+    <ul class="mt-2 list-inside list-disc">
+      <% record.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

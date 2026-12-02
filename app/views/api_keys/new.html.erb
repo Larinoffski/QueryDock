@@ -1,0 +1,15 @@
+<%= turbo_frame_tag "new_api_key" do %>
+  <h2 id="new-api-key-title" class="text-lg font-semibold text-gray-900"><%= t(".title") %></h2>
+  <p class="mt-1 text-sm text-gray-600"><%= t(".lead") %></p>
+  <%= form_with model: @api_key, url: api_keys_path, class: "mt-4 space-y-5" do |form| %>
+    <%= render "shared/errors", record: @api_key %>
+    <div>
+      <%= form.label :name, class: "field-label" %>
+      <%= form.text_field :name, required: true, autofocus: true, autocomplete: "off", placeholder: t(".name_placeholder"), class: "field-input" %>
+    </div>
+    <div class="flex justify-end gap-3">
+      <button type="button" data-action="dialog#close" class="btn-secondary"><%= t(".cancel") %></button>
+      <%= form.submit t(".submit"), class: "btn-primary" %>
+    </div>
+  <% end %>
+<% end %>

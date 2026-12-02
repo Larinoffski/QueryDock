@@ -1,0 +1,83 @@
+<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+  <h1 class="text-2xl font-bold text-gray-900"><%= t(".title", organization: Current.organization.name) %></h1>
+
+  <div class="card mt-6 overflow-x-auto p-0">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50 text-left font-semibold text-gray-900">
+        <tr>
+          <th scope="col" class="px-4 py-3"><%= t(".name") %></th>
+          <th scope="col" class="px-4 py-3"><%= t(".email") %></th>
+          <th scope="col" class="px-4 py-3"><%= t(".role") %></th>
+          <th scope="col" class="px-4 py-3"><span class="sr-only"><%= t(".actions") %></span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @memberships.each do |membership| %>
+          <tr id="<%= dom_id(membership) %>">
+            <td class="px-4 py-3 text-gray-900"><%= membership.user.name %></td>
+            <td class="px-4 py-3 text-gray-600"><%= membership.user.email_address %></td>
+            <td class="px-4 py-3">
+              <% if membership.manageable_by?(Current.membership) %>
+                <%= form_with model: membership, url: member_path(membership), method: :patch, class: "flex items-center gap-2" do |form| %>
+                  <%= form.label :role, t(".role"), class: "sr-only" %>
+                  <%= form.select :role, role_options(membership), {}, class: "rounded-md border-0 py-1 pr-8 text-sm ring-1 ring-inset ring-gray-300" %>
+                  <%= form.submit t(".change_role"), class: "btn-secondary" %>
+                <% end %>
+              <% else %>
+                <%= t("memberships.roles.#{membership.role}") %>
+              <% end %>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <% if membership.manageable_by?(Current.membership) %>
+                <%= button_to t(".remove"), member_path(membership), method: :delete, class: "btn-danger",
+                      form: { data: { turbo_confirm: t(".remove_confirm", name: membership.user.name) } } %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if Current.membership.admin_or_owner? %>
+    <section class="mt-10">
+      <h2 class="text-lg font-semibold text-gray-900"><%= t(".invite_title") %></h2>
+      <p class="mt-1 text-sm text-gray-600"><%= t(".invite_hint") %></p>
+
+      <%= form_with model: @invitation, url: invitations_path, class: "card mt-4 space-y-5" do |form| %>
+        <%= render "shared/errors", record: @invitation %>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div class="sm:col-span-2">
+            <%= form.label :email, class: "field-label" %>
+            <%= form.email_field :email, required: true, autocomplete: "off", class: "field-input" %>
+          </div>
+          <div>
+            <%= form.label :role, class: "field-label" %>
+            <%= form.select :role, Invitation::INVITABLE_ROLES.map { |role| [ t("memberships.roles.#{role}"), role ] }, {}, class: "field-input" %>
+          </div>
+        </div>
+        <%= form.submit t(".invite_submit"), class: "btn-primary" %>
+      <% end %>
+
+      <% if @invitations.any? %>
+        <h3 class="mt-8 text-sm font-semibold text-gray-900"><%= t(".pending_title") %></h3>
+        <ul class="mt-3 space-y-3">
+          <% @invitations.each do |invitation| %>
+            <li id="<%= dom_id(invitation) %>" class="card flex flex-wrap items-center justify-between gap-3 text-sm"
+                data-controller="clipboard" data-clipboard-copied-value="<%= t(".copied") %>">
+              <div class="min-w-0">
+                <p class="font-medium text-gray-900"><%= invitation.email %> <span class="text-gray-500">(<%= t("memberships.roles.#{invitation.role}") %>)</span></p>
+                <p class="mt-1 break-all text-gray-600"><%= t(".link_label") %>
+                  <code class="select-all" data-clipboard-target="source"><%= invitation_acceptance_url(invitation.token) %></code></p>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" data-action="clipboard#copy" class="btn-secondary"><span data-clipboard-target="label"><%= t(".copy") %></span></button>
+                <%= button_to t(".revoke"), invitation_path(invitation), method: :delete, class: "btn-danger" %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  <% end %>
+</main>
