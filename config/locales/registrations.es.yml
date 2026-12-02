@@ -1,0 +1,13 @@
+---
+es:
+  registrations:
+    create:
+      throttled: Demasiados intentos. Inténtalo de nuevo más tarde.
+      welcome: Te damos la bienvenida a QueryDock.
+    new:
+      have_account: "¿Ya tienes cuenta?"
+      invited: Te invitaron a unirte a %{organization}. Crea una cuenta para aceptar.
+      organization_name: Nombre de la organización
+      sign_in: Iniciar sesión
+      submit: Regístrate
+      title: Crea tu cuenta

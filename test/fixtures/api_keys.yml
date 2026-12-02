@@ -1,0 +1,58 @@
+# == Schema Information
+#
+# Table name: api_keys
+#
+#  id              :bigint           not null, primary key
+#  last_used_at    :datetime
+#  name            :string           not null
+#  prefix          :string           not null
+#  revoked_at      :datetime
+#  scopes          :string           default(["search"]), not null, is an Array
+#  token_digest    :string           not null
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  created_by_id   :bigint
+#  organization_id :bigint           not null
+#
+# Indexes
+#
+#  index_api_keys_on_created_by_id    (created_by_id)
+#  index_api_keys_on_organization_id  (organization_id)
+#  index_api_keys_on_token_digest     (token_digest) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (created_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (organization_id => organizations.id) ON DELETE => cascade
+#
+acme:
+  organization: acme
+  created_by: alice
+  name: Production
+  prefix: sk_acmeAcme
+  token_digest: <%= ApiKey.digest(ApiKeyTestHelper::TOKENS[:acme]) %>
+  scopes: ["search"]
+
+acme_revoked:
+  organization: acme
+  created_by: alice
+  name: Old key
+  prefix: sk_revokedA
+  token_digest: <%= ApiKey.digest(ApiKeyTestHelper::TOKENS[:acme_revoked]) %>
+  scopes: ["search"]
+  revoked_at: <%= 1.day.ago.to_fs(:db) %>
+
+acme_no_scope:
+  organization: acme
+  name: Limited
+  prefix: sk_noscopeN
+  token_digest: <%= ApiKey.digest(ApiKeyTestHelper::TOKENS[:acme_no_scope]) %>
+  scopes: []
+
+globex:
+  organization: globex
+  created_by: dave
+  name: Globex key
+  prefix: sk_globexGx
+  token_digest: <%= ApiKey.digest(ApiKeyTestHelper::TOKENS[:globex]) %>
+  scopes: ["search"]

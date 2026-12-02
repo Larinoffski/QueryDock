@@ -1,0 +1,28 @@
+# i18n-tasks: `make lint` runs `i18n-tasks health` (no missing, no unused, normalized files).
+base_locale: en
+locales: [en, es]
+
+data:
+  read:
+    - config/locales/%{locale}.yml
+    - config/locales/**/*.%{locale}.yml
+  router: conservative_router
+  write:
+    - config/locales/%{locale}.yml
+
+search:
+  paths:
+    - app/
+  relative_roots:
+    - app/controllers
+    - app/helpers
+    - app/views
+
+ignore_unused:
+  # Rails-i18n and Rails own these.
+  - "activerecord.*"
+  - "activemodel.*"
+  # Built from a variable (a role or locale name).
+  - "memberships.roles.*"
+  - "locales.*"
+  - "api.errors.*"
