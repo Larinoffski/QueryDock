@@ -1,0 +1,17 @@
+<main class="mx-auto max-w-md px-6 py-12">
+  <h1 class="text-2xl font-bold text-gray-900"><%= t(".title", organization: @invitation.organization.name) %></h1>
+  <p class="mt-2 text-gray-600"><%= t(".lead", role: t("memberships.roles.#{@invitation.role}"), inviter: @invitation.invited_by&.name || t(".unknown_inviter")) %></p>
+
+  <div class="card mt-6">
+    <% if authenticated? %>
+      <p class="mb-4 text-sm text-gray-600"><%= t(".signed_in_as", email: Current.user.email_address) %></p>
+      <%= button_to t(".accept"), invitation_acceptance_path(params[:token]), method: :post, class: "btn-primary" %>
+    <% else %>
+      <p class="mb-4 text-sm text-gray-600"><%= t(".sign_in_first") %></p>
+      <div class="flex gap-3">
+        <%= link_to t(".sign_up"), new_registration_path(invitation_token: params[:token]), class: "btn-primary" %>
+        <%= link_to t(".sign_in"), new_session_path, class: "btn-secondary" %>
+      </div>
+    <% end %>
+  </div>
+</main>

@@ -1,2 +1,2 @@
-# Overlay for ENV=local. Local development.
+# Overlay for ENV=local. Local development: dev target, code bind-mounted, fake keys from envs/mock.env.
 services: {}

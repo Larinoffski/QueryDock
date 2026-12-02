@@ -1,0 +1,44 @@
+# == Schema Information
+#
+# Table name: users
+#
+#  id              :bigint           not null, primary key
+#  admin           :boolean          default(FALSE), not null
+#  email_address   :string           not null
+#  locale          :string
+#  name            :string           not null
+#  password_digest :string           not null
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#
+# Indexes
+#
+#  index_users_on_email_address  (email_address) UNIQUE
+#
+<% password_digest = BCrypt::Password.create("password1234", cost: 4) %>
+
+alice:
+  name: Alice Owner
+  email_address: alice@example.com
+  password_digest: <%= password_digest %>
+
+bob:
+  name: Bob Admin
+  email_address: bob@example.com
+  password_digest: <%= password_digest %>
+
+carol:
+  name: Carol Member
+  email_address: carol@example.com
+  password_digest: <%= password_digest %>
+
+dave:
+  name: Dave Globex
+  email_address: dave@example.com
+  password_digest: <%= password_digest %>
+
+staff:
+  name: Platform Staff
+  email_address: staff@example.com
+  password_digest: <%= password_digest %>
+  admin: true

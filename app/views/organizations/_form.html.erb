@@ -1,0 +1,13 @@
+<%= form_with model: organization, url: url, method: method, class: "card mt-6 space-y-5" do |form| %>
+  <%= render "shared/errors", record: organization %>
+  <div>
+    <%= form.label :name, class: "field-label" %>
+    <%= form.text_field :name, required: true, autocomplete: "organization", class: "field-input" %>
+  </div>
+  <div>
+    <%= form.label :country, class: "field-label" %>
+    <%= form.text_field :country, maxlength: 2, autocomplete: "country", placeholder: "US", class: "field-input uppercase" %>
+    <p class="mt-2 text-sm text-gray-500"><%= t("organizations.form.country_hint") %></p>
+  </div>
+  <%= form.submit t("organizations.form.submit"), class: "btn-primary" %>
+<% end %>
