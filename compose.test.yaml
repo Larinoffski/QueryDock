@@ -1,2 +1,22 @@
-# Overlay for ENV=test. Test run.
-services: {}
+# Overlay for ENV=test. Test run: `make test` runs one-off app containers against querydock_test.
+# No published ports, no css watcher or worker (Active Job uses the :test adapter).
+services:
+  app:
+    ports: !reset []
+  css:
+    profiles: [disabled]
+  worker:
+    profiles: [disabled]
+  # Mock SAML identity provider, for the optional manual and system checks (ADR 0038). The unit and
+  # integration tests sign their own responses and never call it.
+  mock-saml:
+    image: boxyhq/mock-saml:1.5.0
+    environment:
+      APP_URL: http://localhost:4100
+      ENTITY_ID: http://localhost:4100/entityid
+      # The mock IdP only signs in addresses of these domains (default: example.com, example.org).
+      ALLOWED_EMAIL_DOMAINS: acme.test,example.com,example.org
+      PRIVATE_KEY: ${MOCK_SAML_PRIVATE_KEY:?}
+      PUBLIC_KEY: ${MOCK_SAML_PUBLIC_KEY:?}
+    ports:
+      - "127.0.0.1:4100:4000"

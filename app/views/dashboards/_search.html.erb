@@ -1,0 +1,8 @@
+<tr id="<%= dom_id(search) %>">
+  <td class="whitespace-nowrap px-6 py-3 text-gray-500"><%= l(search.created_at, format: :short) %></td>
+  <td class="px-3 py-3 text-gray-900"><%= search.engine %></td>
+  <td class="max-w-xs px-3 py-3 text-gray-900" title="<%= search.q %>"><%= truncate(search.q.to_s, length: 40, omission: "…") %></td>
+  <td class="px-3 py-3"><%= status_badge t("dashboards.search.statuses.#{search.status}", default: search.status.humanize), (search.status == "success" ? :green : :red) %></td>
+  <td class="whitespace-nowrap px-3 py-3 text-right text-gray-600"><%= t("dashboards.search.ms", count: search.duration_ms) %></td>
+  <td class="px-6 py-3 text-gray-600"><%= search.cached ? t("dashboards.search.yes") : t("dashboards.search.no") %></td>
+</tr>

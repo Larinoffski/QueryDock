@@ -1,0 +1,192 @@
+openapi: 3.1.0
+info:
+  title: QueryDock
+  version: 1.0.0
+  summary: A small SERP API.
+  description: |
+    Search results for Google-like and Bing-like engines as JSON. Result pages are generated
+    locally, not fetched from a real search engine. See docs/api.md for examples.
+servers:
+  - url: http://localhost:3100
+    description: Local development
+security:
+  - bearerAuth: []
+paths:
+  /v1/results:
+    get:
+      operationId: getResults
+      summary: Get the results of a search
+      description: |
+        Counts one search against the organization's monthly quota (also on a cache hit). Requires
+        an API key with the `search` scope. Error messages are translated according to
+        `Accept-Language` (`en`, `es`); error codes are always English.
+      parameters:
+        - name: source
+          in: query
+          required: true
+          schema: { type: string, enum: [google, bing] }
+        - name: query
+          in: query
+          required: true
+          description: Search query, up to 256 characters, without control characters.
+          schema: { type: string, minLength: 1, maxLength: 256 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 10, default: 1 }
+        - name: country
+          in: query
+          description: ISO 3166-1 alpha-2 country code, case-insensitive (folded to lowercase and echoed in lowercase); shapes the domains of the results.
+          schema: { type: string, pattern: "^[A-Za-z]{2}$", default: us }
+        - name: language
+          in: query
+          description: Language code such as `en`, `es` or `pt-BR`, case-insensitive (folded to lowercase and echoed in lowercase); shapes the wording. Unknown languages fall back to English.
+          schema: { type: string, pattern: "^[A-Za-z]{2}(-[A-Za-z]{2})?$", default: en }
+        - name: no_cache
+          in: query
+          description: Set to `true` to skip the one-hour response cache. Accepts `true`, `false`, `1`, `0`. It still counts against the rate limits and the quota.
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: The parsed results page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ResultsResponse" }
+        "400":
+          $ref: "#/components/responses/InvalidParameter"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "Not found (`not_found`): unknown path under `/v1`, or a method other than GET on this path."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: Rate limit or monthly quota reached (`rate_limited` or `quota_exceeded`). `rate_limited` carries a `Retry-After` header.
+          headers:
+            Retry-After:
+              description: Seconds until the rate-limit window resets.
+              schema: { type: integer }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500":
+          description: Unexpected server error. The body is not guaranteed to follow the Error schema.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: "`Authorization: Bearer <api key>`"
+  responses:
+    InvalidParameter:
+      description: A parameter is missing or invalid (`invalid_parameter`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: Missing, unknown or revoked API key (`unauthorized`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: The key lacks the `search` scope (`forbidden`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum: [unauthorized, forbidden, invalid_parameter, rate_limited, quota_exceeded, not_found]
+            message:
+              type: string
+              description: Human-readable, translated according to `Accept-Language`.
+    ResultsResponse:
+      type: object
+      required: [request, results, info, pagination]
+      additionalProperties: false
+      properties:
+        request:
+          type: object
+          required: [id, source, query, page, country, language, created_at, duration_ms, cached]
+          additionalProperties: false
+          properties:
+            id: { type: string }
+            source: { type: string, enum: [google, bing] }
+            query: { type: string }
+            page: { type: integer }
+            country: { type: string }
+            language: { type: string }
+            created_at: { type: string, format: date-time }
+            duration_ms: { type: integer, minimum: 0, description: Milliseconds spent producing the results. }
+            cached: { type: boolean }
+        results:
+          type: object
+          required: [organic, ads, questions, related]
+          additionalProperties: false
+          properties:
+            organic:
+              type: array
+              items:
+                type: object
+                required: [position, title, url, display_url, snippet]
+                additionalProperties: false
+                properties:
+                  position: { type: integer, minimum: 1 }
+                  title: { type: string }
+                  url: { type: string, format: uri }
+                  display_url: { type: string }
+                  snippet: { type: string }
+            ads:
+              type: array
+              items:
+                type: object
+                required: [position, title, url, display_url, snippet]
+                additionalProperties: false
+                properties:
+                  position: { type: integer, minimum: 1 }
+                  title: { type: string }
+                  url: { type: string, format: uri }
+                  display_url: { type: string }
+                  snippet: { type: string }
+            questions:
+              type: array
+              items:
+                type: object
+                required: [question, answer, url]
+                additionalProperties: false
+                properties:
+                  question: { type: string }
+                  answer: { type: string }
+                  url: { type: string, format: uri }
+            related:
+              type: array
+              items: { type: string }
+        info:
+          type: object
+          required: [total_results]
+          additionalProperties: false
+          properties:
+            total_results: { type: integer }
+        pagination:
+          type: object
+          required: [page, next_page, pages]
+          additionalProperties: false
+          properties:
+            page: { type: integer }
+            next_page: { type: [integer, "null"], description: The next page number, null on the last page. }
+            pages:
+              type: array
+              description: The page numbers that can be requested.
+              items: { type: integer, minimum: 1, maximum: 10 }
