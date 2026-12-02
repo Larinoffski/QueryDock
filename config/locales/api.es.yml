@@ -1,0 +1,22 @@
+---
+es:
+  activemodel:
+    attributes:
+      serp/query:
+        country: país
+        language: idioma
+        no_cache: no_cache
+        page: página
+        query: query
+        source: source
+  api:
+    errors:
+      forbidden: Esta clave de API no tiene el permiso necesario.
+      invalid_parameter: 'Parámetro no válido: %{details}.'
+      not_found: El recurso solicitado no existe.
+      quota_exceeded: Se agotó la cuota mensual de %{limit} búsquedas del plan %{plan}.
+        Cambia de plan para continuar.
+      rate_limited: Demasiadas solicitudes. Reduce el ritmo y reintenta pasado el
+        tiempo indicado en la cabecera Retry-After.
+      unauthorized: 'Falta la clave de API o no es válida. Envíala como "Authorization:
+        Bearer <clave>".'

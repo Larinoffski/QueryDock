@@ -1,0 +1,35 @@
+---
+en:
+  playgrounds:
+    create:
+      quota_exceeded: The monthly quota of %{limit} searches on the %{plan} plan is
+        used up. Upgrade the plan to continue.
+      rate_limited: Too many requests for this organization. Wait a moment and try
+        again.
+    result:
+      ads: Ads
+      cached: Cached
+      copied: Copied!
+      copy: Copy
+      curl: Equivalent curl command
+      organic: Organic results
+      questions: Related questions
+      raw_json: Raw JSON
+      summary: About %{count} results (%{ms} ms)
+      title: Results
+    show:
+      api_key: API key
+      billing_note: Playground searches run through the same pipeline as the API.
+        They count against your monthly quota, are logged and share the rate limit
+        with API requests.
+      country: Country
+      language: Language
+      lead: Try a search and see what the API returns.
+      no_cache: Skip the cache (no_cache)
+      page: Page
+      query: Query
+      query_placeholder: coffee beans
+      session_key: Playground session key
+      source: Source
+      submit: Search
+      title: Playground

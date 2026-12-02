@@ -1,0 +1,27 @@
+---
+en:
+  layouts:
+    flash:
+      dismiss: Dismiss
+    nav:
+      api_keys: API keys
+      audit_log: Audit log
+      billing: Usage & billing
+      brand: QueryDock
+      dashboard: Dashboard
+      locale_switcher: Language
+      main: Main navigation
+      members: Members
+      new_organization: New organization
+      organization: Organization
+      organization_settings: Organization settings
+      playground: Playground
+      settings: Settings
+      sign_in: Sign in
+      sign_out: Sign out
+      sign_up: Sign up
+      switch: Switch
+    shell:
+      close_menu: Close menu
+      open_menu: Open menu
+      user_menu: Open user menu

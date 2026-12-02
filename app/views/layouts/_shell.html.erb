@@ -1,0 +1,56 @@
+<%# App shell for signed-in users: sidebar (off-canvas on small screens), top bar, user menu. %>
+<div data-controller="disclosure" data-disclosure-close-outside-value="false">
+  <div data-disclosure-target="panel" hidden class="relative z-40 lg:hidden">
+    <div class="fixed inset-0 bg-gray-900/50" data-action="click->disclosure#toggle" aria-hidden="true"></div>
+    <div class="fixed inset-y-0 left-0 flex w-72 max-w-full flex-col overflow-y-auto bg-white px-6 pb-4 shadow-xl">
+      <div class="flex h-16 items-center justify-between">
+        <%= link_to t("layouts.nav.brand"), dashboard_path, class: "text-lg font-bold text-gray-900" %>
+        <button type="button" data-action="disclosure#toggle" class="cursor-pointer rounded-md p-2 text-gray-700" aria-label="<%= t("layouts.shell.close_menu") %>">
+          <%= icon :close %>
+        </button>
+      </div>
+      <%= render "layouts/sidebar_nav", variant: "mobile" %>
+    </div>
+  </div>
+
+  <div class="hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-64 lg:flex-col">
+    <div class="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 bg-white px-6 pb-4">
+      <div class="flex h-16 shrink-0 items-center">
+        <%= link_to t("layouts.nav.brand"), dashboard_path, class: "text-lg font-bold text-gray-900" %>
+      </div>
+      <%= render "layouts/sidebar_nav", variant: "desktop" %>
+    </div>
+  </div>
+
+  <div class="lg:pl-64">
+    <header class="sticky top-0 z-20 flex h-16 items-center gap-x-4 border-b border-gray-200 bg-white px-4 shadow-sm sm:px-6 lg:px-8">
+      <button type="button" data-action="disclosure#toggle" data-disclosure-target="button" aria-expanded="false" class="-m-2.5 cursor-pointer p-2.5 text-gray-700 lg:hidden" aria-label="<%= t("layouts.shell.open_menu") %>">
+        <%= icon :menu, classes: "size-6" %>
+      </button>
+      <div class="flex flex-1 items-center justify-end gap-x-4">
+        <div class="flex items-center gap-1" role="group" aria-label="<%= t("layouts.nav.locale_switcher") %>">
+          <% I18n.available_locales.each do |locale| %>
+            <%= link_to locale.to_s.upcase, url_for(locale: locale), lang: locale,
+                  class: [ "rounded-md px-2 py-1 text-xs font-semibold", (locale == I18n.locale ? "bg-gray-100 text-gray-900" : "text-indigo-600 hover:bg-gray-50") ],
+                  aria: { current: (locale == I18n.locale ? "true" : nil) } %>
+          <% end %>
+        </div>
+        <div class="relative" data-controller="disclosure" data-action="click@window->disclosure#hide keydown.esc@window->disclosure#hide">
+          <button type="button" data-disclosure-target="button" data-action="disclosure#toggle" aria-expanded="false" aria-haspopup="true"
+                  class="flex cursor-pointer items-center gap-x-2 rounded-md p-1.5 text-sm font-medium text-gray-900 hover:bg-gray-50">
+            <span class="flex size-8 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white" aria-hidden="true"><%= Current.user.name.to_s.first.to_s.upcase %></span>
+            <span class="hidden sm:block"><%= Current.user.name %></span>
+            <span class="sr-only"><%= t("layouts.shell.user_menu") %></span>
+          </button>
+          <div data-disclosure-target="panel" hidden class="absolute right-0 z-30 mt-2 w-56 origin-top-right rounded-md bg-white py-2 shadow-lg ring-1 ring-gray-900/5">
+            <p class="truncate px-4 pb-2 text-xs text-gray-500"><%= Current.user.email_address %></p>
+            <%= link_to t("layouts.nav.settings"), edit_settings_path, class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" %>
+            <%= link_to t("layouts.nav.new_organization"), new_organization_path, class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" %>
+            <%= button_to t("layouts.nav.sign_out"), session_path, method: :delete, class: "block w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50" %>
+          </div>
+        </div>
+      </div>
+    </header>
+    <%= yield %>
+  </div>
+</div>
