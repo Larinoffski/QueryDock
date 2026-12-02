@@ -1,0 +1,14 @@
+---
+es:
+  sessions:
+    create:
+      invalid: Prueba con otro correo electrónico o contraseña.
+      throttled: Demasiados intentos. Inténtalo de nuevo más tarde.
+    new:
+      email_address: Correo electrónico
+      forgot_password: "¿Olvidaste tu contraseña?"
+      no_account: "¿Todavía no tienes cuenta?"
+      password: Contraseña
+      sign_up: Regístrate
+      submit: Iniciar sesión
+      title: Iniciar sesión

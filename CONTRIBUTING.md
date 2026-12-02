@@ -56,3 +56,7 @@ fix/42-expired-refresh-token
 - PRs are squash-merged; the PR title becomes the commit message, so it follows the commit message format.
 - Task links (`Closes #42`, `Refs: PROJ-123`) go into the PR description.
 - The PR description follows `.github/pull_request_template.md` (GitHub fills it in automatically).
+
+## Git hooks
+
+`make hooks` installs the pre-commit hook (`.githooks/pre-commit`, set through `git config core.hooksPath .githooks`). It runs RuboCop on the staged Ruby files and then `make lint` in Docker; a failure blocks the commit. The hook is a plain script, so the host needs nothing but Docker and `make`. The same checks run in CI (`lint` and `test` jobs), see ADR 0018.

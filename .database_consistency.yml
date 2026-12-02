@@ -1,0 +1,9 @@
+# Models versus schema. Runs in `make lint` (bundle exec database_consistency).
+# Add `enabled: false` blocks per checker here only with a recorded reason.
+ApiKey:
+  index_api_keys_one_active_playground_per_organization:
+    UniqueIndexChecker:
+      # A partial unique index that only backstops a race (ApiKey.playground_for rescues
+      # RecordNotUnique); a validator would need the same partial condition and would not close the
+      # race anyway.
+      enabled: false

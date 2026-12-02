@@ -1,0 +1,21 @@
+<main class="mx-auto max-w-md px-6 py-12">
+  <h1 class="text-2xl font-bold text-gray-900"><%= t(".title") %></h1>
+
+  <%= form_with url: session_path, class: "card mt-6 space-y-5" do |form| %>
+    <div>
+      <%= form.label :email_address, t(".email_address"), class: "field-label" %>
+      <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", value: params[:email_address], class: "field-input" %>
+    </div>
+    <div>
+      <%= form.label :password, t(".password"), class: "field-label" %>
+      <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, class: "field-input" %>
+    </div>
+    <div class="flex items-center justify-between">
+      <%= form.submit t(".submit"), class: "btn-primary" %>
+      <%= link_to t(".forgot_password"), new_password_path, class: "link text-sm" %>
+    </div>
+  <% end %>
+
+  <p class="mt-6 text-sm text-gray-600"><%= link_to t(".sso"), new_sso_path, class: "link" %></p>
+  <p class="mt-2 text-sm text-gray-600"><%= t(".no_account") %> <%= link_to t(".sign_up"), new_registration_path, class: "link" %></p>
+</main>
