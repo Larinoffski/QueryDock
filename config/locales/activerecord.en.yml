@@ -1,0 +1,34 @@
+---
+en:
+  activerecord:
+    attributes:
+      invitation:
+        email: Email address
+        role: Role
+      organization:
+        country: Country
+        name: Name
+      user:
+        email_address: Email address
+        locale: Language
+        name: Name
+        organization_name: Organization name
+        password: Password
+        password_confirmation: Password confirmation
+    errors:
+      models:
+        invitation:
+          attributes:
+            email:
+              already_member: already belongs to this organization
+        membership:
+          attributes:
+            base:
+              last_owner: An organization must keep at least one owner.
+        user:
+          attributes:
+            base:
+              invitation_email_mismatch: This invitation was sent to another email
+                address.
+              invitation_used: This invitation was already used.
+              sole_owner: Cannot delete the only owner of an organization.

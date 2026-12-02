@@ -1,0 +1,90 @@
+<main class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+  <h1 class="text-2xl font-bold text-gray-900"><%= t(".title") %></h1>
+  <p class="mt-1 text-sm text-gray-600"><%= t(".lead") %></p>
+
+  <% owner = Current.membership.owner? %>
+  <% unless owner %>
+    <p role="note" class="mt-4 rounded-md bg-gray-100 p-3 text-sm text-gray-700"><%= t(".owners_only") %></p>
+  <% end %>
+
+  <%= form_with model: @connection, url: sso_connection_path, method: :patch, scope: :sso_connection, class: "card mt-6 space-y-5" do |form| %>
+    <%= render "shared/errors", record: @connection %>
+    <fieldset <%= "disabled" unless owner %> class="space-y-5">
+    <div>
+      <%= form.label :email_domain, t(".email_domain"), class: "field-label" %>
+      <%= form.text_field :email_domain, required: true, placeholder: "acme.com", autocomplete: "off", class: "field-input" %>
+      <p class="mt-2 text-sm text-gray-500">
+        <% if @connection.persisted? %>
+          <%= @connection.verified? ? status_badge(t(".verified"), :green) : status_badge(t(".unverified"), :amber) %>
+        <% end %>
+        <%= t(".domain_hint") %>
+      </p>
+    </div>
+    <div>
+      <%= form.label :idp_metadata_url, t(".metadata_url"), class: "field-label" %>
+      <%= form.url_field :idp_metadata_url, required: true, placeholder: "https://idp.example.com/metadata", class: "field-input" %>
+      <% if @connection.idp_entity_id.present? %>
+        <p class="mt-2 text-sm text-gray-500"><%= t(".idp_status", entity_id: @connection.idp_entity_id, certificates: @connection.idp_certificates.size, fetched: l(@connection.idp_metadata_fetched_at, format: :short)) %></p>
+      <% elsif @connection.persisted? %>
+        <p class="mt-2 text-sm text-amber-700"><%= t(".idp_missing") %></p>
+      <% end %>
+    </div>
+    <div class="flex items-start gap-3">
+      <%= form.check_box :enforce_sso, class: "mt-1 size-4 rounded border-gray-300" %>
+      <div>
+        <%= form.label :enforce_sso, t(".enforce_sso"), class: "field-label" %>
+        <p class="text-sm text-gray-500"><%= t(".enforce_hint") %></p>
+      </div>
+    </div>
+    <div class="flex items-start gap-3">
+      <%= form.check_box :jit_enabled, class: "mt-1 size-4 rounded border-gray-300" %>
+      <div>
+        <%= form.label :jit_enabled, t(".jit_enabled"), class: "field-label" %>
+        <p class="text-sm text-gray-500"><%= t(".jit_hint") %></p>
+      </div>
+    </div>
+    <div>
+      <%= form.label :new_member_role, t(".new_member_role"), class: "field-label" %>
+      <%= form.select :new_member_role, SsoConnection::ROLES.map { |role| [ t("memberships.roles.#{role}"), role ] }, {}, class: "field-input" %>
+    </div>
+    </fieldset>
+    <%= form.submit t(".save"), class: "btn-primary" if owner %>
+  <% end %>
+
+  <% if @connection.persisted? %>
+    <% urls = @connection.service_provider_urls(host: request.host, port: request.optional_port, protocol: request.protocol) %>
+    <section class="card mt-6 space-y-4" aria-labelledby="sso-actions">
+      <h2 id="sso-actions" class="text-lg font-semibold text-gray-900"><%= t(".idp_setup") %></h2>
+      <p class="text-sm text-gray-600"><%= t(".idp_setup_hint") %></p>
+      <%= render "sso_connections/copy_field", id: "sp-entity-id", label: t(".sp_entity_id"), value: urls[:entity_id] %>
+      <%= render "sso_connections/copy_field", id: "sp-acs-url", label: t(".sp_acs_url"), value: urls[:acs_url] %>
+      <%= render "sso_connections/copy_field", id: "sp-metadata-url", label: t(".sp_metadata_url"), value: urls[:metadata_url] %>
+      <div class="flex flex-wrap gap-3">
+        <%= button_to t(".refresh_metadata"), refresh_metadata_sso_connection_path, class: "btn-secondary" if owner %>
+        <% if @connection.ready? %>
+          <%= link_to t(".test_sign_in"), new_sso_path(email_address: "user@#{@connection.email_domain}"), class: "btn-secondary", target: "_blank", rel: "noopener" %>
+        <% end %>
+      </div>
+      <% unless @connection.verified? %>
+        <p class="text-sm text-gray-500"><%= t(".verification_hint") %></p>
+      <% end %>
+    </section>
+
+    <section class="card mt-6 space-y-4" aria-labelledby="scim">
+      <h2 id="scim" class="text-lg font-semibold text-gray-900"><%= t(".scim") %></h2>
+      <p class="text-sm text-gray-600"><%= t(".scim_hint") %></p>
+      <%= render "sso_connections/copy_field", id: "scim-base-url", label: t(".scim_base_url"), value: "#{request.base_url}/scim/v2" %>
+      <% if @revealed_token %>
+        <div role="status" class="rounded-md bg-amber-50 p-4 text-sm text-amber-900">
+          <p class="font-medium"><%= t(".scim_token_once") %></p>
+          <%= render "sso_connections/copy_field", id: "scim-token", label: t(".scim_token"), value: @revealed_token %>
+        </div>
+      <% elsif @connection.scim_token? %>
+        <p class="text-sm text-gray-600"><%= t(".scim_token_current", prefix: @connection.scim_token_prefix, generated: l(@connection.scim_token_generated_at, format: :short)) %></p>
+      <% end %>
+      <%# A plain form post (no Turbo): the response shows the token once and is never cached. %>
+      <%= button_to (@connection.scim_token? ? t(".scim_rotate") : t(".scim_generate")), scim_token_sso_connection_path, class: "btn-secondary", form: { data: { turbo: false } },
+            data: { turbo_confirm: (@connection.scim_token? ? t(".scim_rotate_confirm") : nil) } if owner %>
+    </section>
+  <% end %>
+</main>

@@ -1,0 +1,23 @@
+---
+es:
+  organizations:
+    create:
+      created: Organización creada.
+    edit:
+      title: Ajustes de la organización
+    form:
+      country_hint: Código de país de dos letras (ISO 3166) para la facturación, por
+        ejemplo US o ES. Opcional.
+      submit: Guardar
+    new:
+      title: Nueva organización
+    update:
+      updated: Organización actualizada.
+  settings:
+    edit:
+      locale_automatic: Automático (idioma del navegador)
+      locale_hint: Se usa cuando la dirección no lleva el parámetro de idioma.
+      submit: Guardar
+      title: Tus ajustes
+    update:
+      updated: Ajustes guardados.

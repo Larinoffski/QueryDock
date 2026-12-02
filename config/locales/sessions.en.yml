@@ -1,0 +1,14 @@
+---
+en:
+  sessions:
+    create:
+      invalid: Try another email address or password.
+      throttled: Too many attempts. Try again later.
+    new:
+      email_address: Email address
+      forgot_password: Forgot your password?
+      no_account: No account yet?
+      password: Password
+      sign_up: Sign up
+      submit: Sign in
+      title: Sign in

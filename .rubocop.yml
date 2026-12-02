@@ -1,0 +1,19 @@
+# Omakase Ruby styling for Rails, plus the performance, minitest and capybara cops.
+inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+
+plugins:
+  - rubocop-performance
+  - rubocop-minitest
+  - rubocop-capybara
+
+AllCops:
+  NewCops: enable
+  Exclude:
+    - "coverage/**/*"
+    - "tmp/**/*"
+    - "vendor/**/*"
+    - "node_modules/**/*"
+
+# Integration and system tests walk a flow; a few more assertions per test than unit tests.
+Minitest/MultipleAssertions:
+  Max: 8
