@@ -1,0 +1,35 @@
+---
+es:
+  playgrounds:
+    create:
+      quota_exceeded: Se agotó la cuota mensual de %{limit} búsquedas del plan %{plan}.
+        Mejora el plan para continuar.
+      rate_limited: Demasiadas peticiones para esta organización. Espera un momento
+        e inténtalo de nuevo.
+    result:
+      ads: Anuncios
+      cached: En caché
+      copied: "¡Copiado!"
+      copy: Copiar
+      curl: Comando curl equivalente
+      organic: Resultados orgánicos
+      questions: Preguntas relacionadas
+      raw_json: JSON sin procesar
+      summary: Unos %{count} resultados (%{ms} ms)
+      title: Resultados
+    show:
+      api_key: Clave de API
+      billing_note: Las búsquedas del playground pasan por el mismo flujo que la API.
+        Cuentan para tu cuota mensual, se registran y comparten el límite de peticiones
+        con la API.
+      country: País
+      language: Idioma
+      lead: Prueba una búsqueda y mira lo que devuelve la API.
+      no_cache: Omitir la caché (no_cache)
+      page: Página
+      query: Consulta
+      query_placeholder: granos de café
+      session_key: Clave de sesión del playground
+      source: Fuente
+      submit: Buscar
+      title: Playground

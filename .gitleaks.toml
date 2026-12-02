@@ -1,0 +1,10 @@
+# Gitleaks configuration: the default rules plus one reviewed exception.
+title = "QueryDock"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Mock IdP signing key: a throwaway key and certificate for the local and test mock SAML IdP (ADR 0016, ADR 0038). Fake by design, never loaded in staging or production (make check-env asserts it)."
+targetRules = ["private-key"]
+paths = ['''envs/mock\.env$''']

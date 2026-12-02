@@ -1,0 +1,22 @@
+---
+en:
+  activemodel:
+    attributes:
+      serp/query:
+        country: country
+        language: language
+        no_cache: no_cache
+        page: page
+        query: query
+        source: source
+  api:
+    errors:
+      forbidden: This API key does not have the required scope.
+      invalid_parameter: 'Invalid parameter: %{details}.'
+      not_found: The requested resource does not exist.
+      quota_exceeded: The monthly quota of %{limit} searches on the %{plan} plan is
+        used up. Upgrade the plan to continue.
+      rate_limited: Too many requests. Slow down and retry after the time given in
+        the Retry-After header.
+      unauthorized: 'Missing or invalid API key. Send it as "Authorization: Bearer
+        <key>".'

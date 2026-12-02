@@ -1,0 +1,72 @@
+<% payload = result.payload.deep_stringify_keys %>
+<% json = JSON.pretty_generate(payload) %>
+<% url = v1_results_url(locale: nil, **query.to_echo.merge(no_cache: (query.no_cache ? "true" : nil)).compact) %>
+<section id="playground-result" class="mt-8 space-y-6" aria-labelledby="result-title">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 id="result-title" class="text-lg font-semibold text-gray-900"><%= t("playgrounds.result.title") %></h2>
+    <p class="text-sm text-gray-600">
+      <%= t("playgrounds.result.summary", count: number_with_delimiter(payload.dig("info", "total_results").to_i), ms: payload.dig("request", "duration_ms")) %>
+      <%= status_badge(t("playgrounds.result.cached"), :gray) if result.cached %>
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 class="text-sm font-semibold text-gray-900"><%= t("playgrounds.result.organic") %></h3>
+    <ol class="mt-4 space-y-5">
+      <% payload.dig("results", "organic").each do |item| %>
+        <li>
+          <p class="text-xs text-gray-500"><%= item["display_url"] %></p>
+          <p class="text-base font-medium text-indigo-700"><%= item["position"] %>. <%= item["title"] %></p>
+          <p class="mt-1 text-sm text-gray-600"><%= item["snippet"] %></p>
+        </li>
+      <% end %>
+    </ol>
+  </div>
+
+  <% if payload.dig("results", "ads").present? %>
+    <div class="card">
+      <h3 class="text-sm font-semibold text-gray-900"><%= t("playgrounds.result.ads") %></h3>
+      <ul class="mt-4 space-y-4">
+        <% payload.dig("results", "ads").each do |ad| %>
+          <li>
+            <p class="text-xs text-gray-500"><%= ad["display_url"] %></p>
+            <p class="font-medium text-gray-900"><%= ad["title"] %></p>
+            <p class="text-sm text-gray-600"><%= ad["snippet"] %></p>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% if payload.dig("results", "questions").present? %>
+    <div class="card">
+      <h3 class="text-sm font-semibold text-gray-900"><%= t("playgrounds.result.questions") %></h3>
+      <ul class="mt-4 space-y-3">
+        <% payload.dig("results", "questions").each do |question| %>
+          <li>
+            <p class="font-medium text-gray-900"><%= question["question"] %></p>
+            <p class="text-sm text-gray-600"><%= question["answer"] %></p>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="card" data-controller="clipboard" data-clipboard-copied-value="<%= t("playgrounds.result.copied") %>">
+    <div class="flex items-center justify-between gap-3">
+      <h3 class="text-sm font-semibold text-gray-900"><%= t("playgrounds.result.curl") %></h3>
+      <button type="button" data-action="clipboard#copy" class="btn-secondary"><span data-clipboard-target="label"><%= t("playgrounds.result.copy") %></span></button>
+    </div>
+    <pre data-clipboard-target="source" class="mt-3 overflow-x-auto rounded-md bg-gray-900 p-4 text-xs text-gray-100"><code>curl -H "Authorization: Bearer $QUERYDOCK_KEY" \
+  "<%= url %>"</code></pre>
+  </div>
+
+  <div class="card" data-controller="disclosure" data-disclosure-close-outside-value="false">
+    <h3 class="text-sm font-semibold text-gray-900">
+      <button type="button" data-disclosure-target="button" data-action="disclosure#toggle" aria-expanded="false" aria-controls="raw-json" class="cursor-pointer text-indigo-600 hover:text-indigo-500">
+        <%= t("playgrounds.result.raw_json") %>
+      </button>
+    </h3>
+    <pre id="raw-json" data-disclosure-target="panel" hidden class="mt-3 max-h-96 overflow-auto rounded-md bg-gray-900 p-4 text-xs text-gray-100"><code><%= json %></code></pre>
+  </div>
+</section>

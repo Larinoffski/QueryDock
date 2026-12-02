@@ -1,0 +1,52 @@
+<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+  <h1 class="text-2xl font-bold text-gray-900"><%= t(".title") %></h1>
+  <p class="mt-1 text-sm text-gray-600"><%= t(".lead") %></p>
+  <p id="playground-billing-note" class="mt-4 rounded-md bg-indigo-50 px-4 py-3 text-sm text-indigo-900"><%= t(".billing_note") %></p>
+
+  <%= turbo_frame_tag "playground", class: "mt-6 block" do %>
+    <%= form_with url: playground_path, method: :post, class: "card space-y-5" do |form| %>
+      <%= render "shared/errors", record: @query %>
+      <% if @error %>
+        <div role="alert" id="playground-error" class="rounded-md bg-red-50 p-4 text-sm text-red-800"><%= @error %></div>
+      <% end %>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <%= form.label :source, t(".source"), class: "field-label" %>
+          <%= form.select :source, Serp::SOURCES.map { |source| [ source.capitalize, source ] }, { selected: @query.source }, class: "field-input" %>
+        </div>
+        <div class="sm:col-span-2">
+          <%= form.label :query, t(".query"), class: "field-label" %>
+          <%= form.text_field :query, value: @query.query, required: true, maxlength: Serp::Query::MAX_QUERY_LENGTH, autofocus: true, placeholder: t(".query_placeholder"), class: "field-input" %>
+        </div>
+        <div>
+          <%= form.label :page, t(".page"), class: "field-label" %>
+          <%= form.number_field :page, value: @query.page, min: Serp::Query::PAGES.min, max: Serp::Query::PAGES.max, class: "field-input" %>
+        </div>
+        <div>
+          <%= form.label :country, t(".country"), class: "field-label" %>
+          <%= form.text_field :country, value: @query.country, maxlength: 2, class: "field-input" %>
+        </div>
+        <div>
+          <%= form.label :language, t(".language"), class: "field-label" %>
+          <%= form.text_field :language, value: @query.language, maxlength: 5, class: "field-input" %>
+        </div>
+        <div class="sm:col-span-2">
+          <%= form.label :api_key_id, t(".api_key"), class: "field-label" %>
+          <%= form.select :api_key_id, @api_keys.map { |key| [ "#{key.name} (#{key.prefix}…)", key.id ] },
+                { include_blank: t(".session_key"), selected: @selected_key&.allows?(:search) ? @selected_key.id : nil }, class: "field-input" %>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <%= form.check_box :no_cache, { checked: @query.no_cache, class: "size-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-600" }, "true", "false" %>
+          <%= form.label :no_cache, t(".no_cache"), class: "text-sm text-gray-900" %>
+        </div>
+        <%= form.submit t(".submit"), class: "btn-primary" %>
+      </div>
+    <% end %>
+
+    <% if @result %>
+      <%= render "playgrounds/result", result: @result, query: @query %>
+    <% end %>
+  <% end %>
+</main>

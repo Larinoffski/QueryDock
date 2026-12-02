@@ -1,0 +1,44 @@
+---
+es:
+  dashboards:
+    live:
+      bar: "%{date}: %{count} búsquedas"
+      cached: En caché
+      chart_label: 'Búsquedas por día en los últimos %{days} días: %{total} en total'
+      chart_peak:
+        one: 'Máximo: 1 búsqueda al día'
+        other: 'Máximo: %{count} búsquedas al día'
+      chart_title: Búsquedas, últimos %{days} días
+      duration: Duración
+      empty: Todavía no hay búsquedas. Envía una desde el playground o con una clave
+        de API.
+      engine: Fuente
+      limit_reached: Has alcanzado el límite de tu plan.
+      of_limit: de %{limit} este mes
+      overage: "%{count} búsquedas por encima de lo incluido se facturan como consumo."
+      plan: Plan
+      query: Consulta
+      recent_title: Últimas búsquedas
+      remaining:
+        one: Queda 1 búsqueda este mes.
+        other: Quedan %{count} búsquedas este mes.
+      status: Estado
+      time: Hora
+      today: Búsquedas hoy
+      upgrade: Mejorar plan
+      usage_title: Búsquedas este mes
+    search:
+      ms:
+        one: 1 ms
+        other: "%{count} ms"
+      'no': 'No'
+      statuses:
+        invalid_parameter: Inválida
+        quota_exceeded: Sin cuota
+        success: Correcta
+      'yes': Sí
+    show:
+      manage_keys: Claves de API
+      subtitle: Consumo y actividad de %{organization}
+      title: Panel
+      try_playground: Probar el playground
