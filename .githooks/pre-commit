@@ -1,0 +1,12 @@
+#!/bin/sh
+# Installed by `make hooks` (git config core.hooksPath .githooks). Runs in Docker, nothing on the host.
+# 1. RuboCop on the staged Ruby files, 2. the full `make lint`. Bypass only with the developer's say-so.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+files=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(rb|rake)$|^(Gemfile|Rakefile)$' || true)
+if [ -n "$files" ]; then
+  # shellcheck disable=SC2086
+  make lint-staged FILES="$files"
+fi
+make lint

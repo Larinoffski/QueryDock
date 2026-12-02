@@ -1,0 +1,15 @@
+---
+en:
+  errors:
+    forbidden:
+      back: Back to the dashboard
+      body: Your role in this organization does not allow this.
+      title: Not allowed
+  locales:
+    en: English
+    es: Español
+  shared:
+    errors:
+      heading:
+        one: 1 error prevented saving
+        other: "%{count} errors prevented saving"

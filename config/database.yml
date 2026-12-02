@@ -1,0 +1,21 @@
+# PostgreSQL. Connection settings come from environment variables only (see envs/README.md).
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("DB_HOST") %>
+  port: <%= ENV.fetch("DB_PORT") %>
+  username: <%= ENV.fetch("DB_USER") %>
+  password: <%= ENV.fetch("DB_PASSWORD") %>
+  database: <%= ENV.fetch("DB_NAME") %>
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+
+# The database name is the same variable in every environment: querydock_development,
+# querydock_test (test/test_helper.rb refuses anything not ending in _test), querydock_production.
+development:
+  <<: *default
+
+test:
+  <<: *default
+
+production:
+  <<: *default

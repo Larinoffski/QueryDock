@@ -1,0 +1,23 @@
+---
+en:
+  organizations:
+    create:
+      created: Organization created.
+    edit:
+      title: Organization settings
+    form:
+      country_hint: Two-letter country code (ISO 3166) used for billing, for example
+        US or ES. Optional.
+      submit: Save
+    new:
+      title: New organization
+    update:
+      updated: Organization updated.
+  settings:
+    edit:
+      locale_automatic: Automatic (browser language)
+      locale_hint: Used when the address has no language parameter.
+      submit: Save
+      title: Your settings
+    update:
+      updated: Settings saved.
