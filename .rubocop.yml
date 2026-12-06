@@ -13,3 +13,7 @@ AllCops:
     - "tmp/**/*"
     - "vendor/**/*"
     - "node_modules/**/*"
+
+# Integration and system tests walk a flow; a few more assertions per test than unit tests.
+Minitest/MultipleAssertions:
+  Max: 8

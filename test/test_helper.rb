@@ -18,6 +18,7 @@ database = ActiveRecord::Base.connection_db_config.database
 abort "Refusing to run tests against database #{database.inspect}: its name must end with _test." unless database.to_s.end_with?("_test")
 
 require "rails/test_help"
+require_relative "test_helpers/session_test_helper"
 require "webmock/minitest"
 
 # No external HTTP in tests. stripe-mock (Stripe API stub) and localhost (system tests) are allowed.
@@ -34,5 +35,14 @@ module ActiveSupport
     fixtures :all
 
     # Add more helper methods to be used by all tests here...
+
+    # Replaces a class method for the duration of the block (Minitest 6 no longer ships Object#stub).
+    def with_class_method(klass, name, implementation)
+      original = klass.method(name)
+      klass.define_singleton_method(name, &implementation)
+      yield
+    ensure
+      klass.define_singleton_method(name, original)
+    end
   end
 end

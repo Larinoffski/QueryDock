@@ -29,7 +29,11 @@ The app reads only these (ADR 0014); all are required.
 
 ## Load order
 
-`envs/<env>.env` → `envs/mock.env` (local and test only) → `$(SECRETS_DIR)/<env>.env` (if present) → environment variables of CI or the orchestrator. A later source overrides an earlier one. The Makefile passes these as `--env-file` to compose, and `compose.yaml` hands them to the containers through `environment:` with `${VAR:?}`: a missing variable fails `make config`.
+Files, later overriding earlier: `envs/<env>.env` → `envs/mock.env` (local and test only) → `$(SECRETS_DIR)/<env>.env` (if present). The Makefile passes them as `--env-file` to compose, and `compose.yaml` hands them to the containers through `environment:` with `${VAR:?}`: a missing variable fails `make config`.
+
+**Precedence rule: a key defined in any of these files always wins over a shell variable of the same name.** The Makefile unsets exactly those keys in the environment of every compose call (Compose would otherwise let the shell win). The shell, CI or the orchestrator only fill keys that no file defines, such as the staging and production secrets.
+
+The keys are extracted from lines of the form `KEY=value` at the start of a line (`KEY` is letters, digits and underscores, not starting with a digit). Comments, blank lines and `export KEY=value` are not keys: write `KEY=value`. `make check-env` (run once by the `compose` job) proves the rule.
 
 ## Secrets
 

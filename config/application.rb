@@ -40,6 +40,9 @@ module QueryDock
     # No image_processing gem: Active Storage variants are not used.
     config.active_storage.variant_processor = :disabled
 
+    # structure.sql: the append-only trigger on audit_events cannot be expressed in schema.rb.
+    config.active_record.schema_format = :sql
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files

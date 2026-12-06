@@ -1,24 +1,52 @@
 # == Route Map
 #
 # Routes for application:
-#                            Prefix Verb URI Pattern                                                                                       Controller#Action
-#                rails_health_check GET  /up(.:format)                                                                                     rails/health#show
-#                           pg_hero      /pghero                                                                                           PgHero::Engine
-#                       sidekiq_web      /sidekiq                                                                                          Sidekiq::Web
-#                             about GET  /about(.:format)                                                                                  home#about
-#                              root GET  /                                                                                                 home#index
-#  turbo_recede_historical_location GET  /recede_historical_location(.:format)                                                             turbo/native/navigation#recede
-#  turbo_resume_historical_location GET  /resume_historical_location(.:format)                                                             turbo/native/navigation#resume
-# turbo_refresh_historical_location GET  /refresh_historical_location(.:format)                                                            turbo/native/navigation#refresh
-#                rails_service_blob GET  /rails/active_storage/blobs/redirect/:signed_id/*filename(.:format)                               active_storage/blobs/redirect#show
-#          rails_service_blob_proxy GET  /rails/active_storage/blobs/proxy/:signed_id/*filename(.:format)                                  active_storage/blobs/proxy#show
-#                                   GET  /rails/active_storage/blobs/:signed_id/*filename(.:format)                                        active_storage/blobs/redirect#show
-#         rails_blob_representation GET  /rails/active_storage/representations/redirect/:signed_blob_id/:variation_key/*filename(.:format) active_storage/representations/redirect#show
-#   rails_blob_representation_proxy GET  /rails/active_storage/representations/proxy/:signed_blob_id/:variation_key/*filename(.:format)    active_storage/representations/proxy#show
-#                                   GET  /rails/active_storage/representations/:signed_blob_id/:variation_key/*filename(.:format)          active_storage/representations/redirect#show
-#                rails_disk_service GET  /rails/active_storage/disk/:encoded_key/*filename(.:format)                                       active_storage/disk#show
-#         update_rails_disk_service PUT  /rails/active_storage/disk/:encoded_token(.:format)                                               active_storage/disk#update
-#              rails_direct_uploads POST /rails/active_storage/direct_uploads(.:format)                                                    active_storage/direct_uploads#create
+#                            Prefix Verb   URI Pattern                                                                                       Controller#Action
+#                       new_session GET    /session/new(.:format)                                                                            sessions#new
+#                           session DELETE /session(.:format)                                                                                sessions#destroy
+#                                   POST   /session(.:format)                                                                                sessions#create
+#                  new_registration GET    /registration/new(.:format)                                                                       registrations#new
+#                      registration POST   /registration(.:format)                                                                           registrations#create
+#                         passwords POST   /passwords(.:format)                                                                              passwords#create
+#                      new_password GET    /passwords/new(.:format)                                                                          passwords#new
+#                     edit_password GET    /passwords/:token/edit(.:format)                                                                  passwords#edit
+#                          password PATCH  /passwords/:token(.:format)                                                                       passwords#update
+#                                   PUT    /passwords/:token(.:format)                                                                       passwords#update
+#                rails_health_check GET    /up(.:format)                                                                                     rails/health#show
+#                           pg_hero        /pghero                                                                                           PgHero::Engine
+#                       sidekiq_web        /sidekiq                                                                                          Sidekiq::Web
+#                     edit_settings GET    /settings/edit(.:format)                                                                          settings#edit
+#                          settings PATCH  /settings(.:format)                                                                               settings#update
+#                                   PUT    /settings(.:format)                                                                               settings#update
+#                     organizations POST   /organizations(.:format)                                                                          organizations#create
+#                  new_organization GET    /organizations/new(.:format)                                                                      organizations#new
+#                 edit_organization GET    /organization/edit(.:format)                                                                      organizations#edit
+#                      organization PATCH  /organization(.:format)                                                                           organizations#update
+#                                   PUT    /organization(.:format)                                                                           organizations#update
+#              current_organization PATCH  /current_organization(.:format)                                                                   current_organizations#update
+#                                   PUT    /current_organization(.:format)                                                                   current_organizations#update
+#                           members GET    /members(.:format)                                                                                memberships#index
+#                            member PATCH  /members/:id(.:format)                                                                            memberships#update
+#                                   PUT    /members/:id(.:format)                                                                            memberships#update
+#                                   DELETE /members/:id(.:format)                                                                            memberships#destroy
+#                       invitations POST   /invitations(.:format)                                                                            invitations#create
+#                        invitation DELETE /invitations/:id(.:format)                                                                        invitations#destroy
+#             invitation_acceptance GET    /invitations/:token(.:format)                                                                     invitation_acceptances#show
+#                                   POST   /invitations/:token(.:format)                                                                     invitation_acceptances#create
+#                             about GET    /about(.:format)                                                                                  home#about
+#                              root GET    /                                                                                                 home#index
+#  turbo_recede_historical_location GET    /recede_historical_location(.:format)                                                             turbo/native/navigation#recede
+#  turbo_resume_historical_location GET    /resume_historical_location(.:format)                                                             turbo/native/navigation#resume
+# turbo_refresh_historical_location GET    /refresh_historical_location(.:format)                                                            turbo/native/navigation#refresh
+#                rails_service_blob GET    /rails/active_storage/blobs/redirect/:signed_id/*filename(.:format)                               active_storage/blobs/redirect#show
+#          rails_service_blob_proxy GET    /rails/active_storage/blobs/proxy/:signed_id/*filename(.:format)                                  active_storage/blobs/proxy#show
+#                                   GET    /rails/active_storage/blobs/:signed_id/*filename(.:format)                                        active_storage/blobs/redirect#show
+#         rails_blob_representation GET    /rails/active_storage/representations/redirect/:signed_blob_id/:variation_key/*filename(.:format) active_storage/representations/redirect#show
+#   rails_blob_representation_proxy GET    /rails/active_storage/representations/proxy/:signed_blob_id/:variation_key/*filename(.:format)    active_storage/representations/proxy#show
+#                                   GET    /rails/active_storage/representations/:signed_blob_id/:variation_key/*filename(.:format)          active_storage/representations/redirect#show
+#                rails_disk_service GET    /rails/active_storage/disk/:encoded_key/*filename(.:format)                                       active_storage/disk#show
+#         update_rails_disk_service PUT    /rails/active_storage/disk/:encoded_token(.:format)                                               active_storage/disk#update
+#              rails_direct_uploads POST   /rails/active_storage/direct_uploads(.:format)                                                    active_storage/direct_uploads#create
 #
 # Routes for PgHero::Engine:
 #                    Prefix Verb URI Pattern                                      Controller#Action
@@ -51,17 +79,30 @@
 require "sidekiq/web" if Rails.env.development?
 
 Rails.application.routes.draw do
+  resource :session, only: %i[ new create destroy ]
+  resource :registration, only: %i[ new create ]
+  resources :passwords, param: :token, only: %i[ new create edit update ]
+
   # Health check for load balancers and uptime monitors: 200 when the app boots, 500 otherwise.
   get "up" => "rails/health#show", as: :rails_health_check
 
-  # Ops dashboards (gems are development-only). TODO:replace the development-only
-  # constraint with an admin authentication constraint and load the gems in every environment.
+  # Ops dashboards for platform staff (users.admin). Their gems are development-only, so the routes
+  # exist only in development as well.
   if Rails.env.development?
-    constraints(->(_request) { Rails.env.development? }) do
+    constraints(AdminConstraint.new) do
       mount PgHero::Engine, at: "/pghero"
       mount Sidekiq::Web, at: "/sidekiq"
     end
   end
+
+  resource :settings, only: %i[ edit update ]
+  resources :organizations, only: %i[ new create ]
+  resource :organization, only: %i[ edit update ]
+  resource :current_organization, only: :update
+  resources :members, controller: "memberships", only: %i[ index update destroy ]
+  resources :invitations, only: %i[ create destroy ]
+  get "invitations/:token", to: "invitation_acceptances#show", as: :invitation_acceptance
+  post "invitations/:token", to: "invitation_acceptances#create"
 
   get "about" => "home#about"
   root "home#index"
