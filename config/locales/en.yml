@@ -1,0 +1,21 @@
+---
+en:
+  hello:
+    goodbye: Goodbye from Stimulus.
+    hello: Hello from Stimulus.
+  home:
+    about:
+      back: Back
+      body: Search pages are generated locally and parsed with Nokogiri. No real search
+        engine is called.
+    index:
+      about_link: What is this?
+      lead: 'A small SERP API: organizations, API keys, a paid search endpoint and
+        a Hotwire dashboard.'
+      stimulus_pending: Stimulus is not connected yet.
+      title: QueryDock
+      toggle: Toggle greeting
+  layouts:
+    application:
+      locale_switcher: Language
+      title: QueryDock
