@@ -65,6 +65,7 @@ class StripeEvent < ApplicationRecord
   # Applies the event once. The row is locked so concurrent jobs wait; a failure leaves the event
   # unprocessed with the error for the job's retry (and for whoever looks at the table).
   def process!
+    report_usage_before_cancellation
     with_lock do
       next if processed_at
 
@@ -82,6 +83,17 @@ class StripeEvent < ApplicationRecord
   end
 
   private
+    # Usage up to the end of the subscription is reported before the cancellation is applied; if
+    # that fails the event stays unprocessed and is retried. It runs outside the transaction of
+    # #process! on purpose: the two-phase report (UsageReport#flush) depends on its own short
+    # commits around the HTTP call, and inside an outer transaction a rollback would forget what
+    # Stripe already accepted (double billing on the retry).
+    def report_usage_before_cancellation
+      return unless event_type == "customer.subscription.deleted" && processed_at.nil?
+
+      resolve_organization { nil }&.flush_usage
+    end
+
     def apply
       customer_mismatch = nil
       self.organization = resolve_organization { |candidate| customer_mismatch = candidate }
@@ -93,10 +105,7 @@ class StripeEvent < ApplicationRecord
       case event_type
       when "checkout.session.completed" then organization.sync_checkout_completed(object, at: occurred_at)
       when "customer.subscription.created", "customer.subscription.updated" then organization.sync_subscription(object, at: occurred_at)
-      when "customer.subscription.deleted"
-        # Usage up to the end of the subscription is reported first; if that fails the event is retried.
-        organization.flush_usage
-        organization.sync_subscription_deleted(object, at: occurred_at)
+      when "customer.subscription.deleted" then organization.sync_subscription_deleted(object, at: occurred_at)
       when "invoice.paid" then organization.sync_invoice_paid(object, at: occurred_at)
       when "invoice.payment_failed" then organization.sync_payment_failed(object, at: occurred_at)
       end

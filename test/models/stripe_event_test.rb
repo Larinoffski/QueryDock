@@ -304,6 +304,20 @@ class StripeEventTest < ActiveSupport::TestCase
     assert_equal "canceled", @pro.reload.subscription_status
   end
 
+  test "the usage report before a cancellation runs outside the event's transaction" do
+    Usage.redis.call("SET", Usage.billable_key(@pro, @now), 12)
+    event = StripeEvent.receive(stripe_event("customer.subscription.deleted", subscription_object(@pro, status: "canceled")))
+    outside = StripeEvent.connection.open_transactions
+    during = nil
+
+    with_class_method(Stripe::Billing::MeterEvent, :create, ->(*) { during = StripeEvent.connection.open_transactions }) do
+      event.process!
+    end
+
+    assert_equal outside, during
+    assert_equal 12, @pro.usage_reports.sole.reported_quantity
+  end
+
   test "a failed usage report keeps the subscription as it was and the event retriable" do
     Usage.redis.call("SET", Usage.billable_key(@pro, @now), 12)
     event = StripeEvent.receive(stripe_event("customer.subscription.deleted", subscription_object(@pro, status: "canceled")))

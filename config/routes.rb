@@ -50,20 +50,24 @@
 #                      sso_metadata GET    /sso/:organization_slug/metadata(.:format)                                                        sso/metadata#show
 #                           sso_acs POST   /sso/:organization_slug/acs(.:format)                                                             sso/assertions#create
 #   refresh_metadata_sso_connection POST   /settings/sso/refresh_metadata(.:format)                                                          sso_connections#refresh_metadata
-#      verify_domain_sso_connection POST   /settings/sso/verify_domain(.:format)                                                             sso_connections#verify_domain
 #         scim_token_sso_connection POST   /settings/sso/scim_token(.:format)                                                                sso_connections#scim_token
 #                    sso_connection GET    /settings/sso(.:format)                                                                           sso_connections#show
 #                                   PATCH  /settings/sso(.:format)                                                                           sso_connections#update
 #                                   PUT    /settings/sso(.:format)                                                                           sso_connections#update
+#       verify_admin_sso_connection POST   /admin/sso-connections/:id/verify(.:format)                                                       admin/sso_connections#verify
+#             admin_sso_connections GET    /admin/sso-connections(.:format)                                                                  admin/sso_connections#index
 #        scim_ServiceProviderConfig GET    /scim/v2/ServiceProviderConfig(.:format)                                                          scim/v2/discovery#service_provider_config
 #                scim_ResourceTypes GET    /scim/v2/ResourceTypes(.:format)                                                                  scim/v2/discovery#resource_types
+#                              scim GET    /scim/v2/ResourceTypes/:id(.:format)                                                              scim/v2/discovery#resource_type
 #                      scim_Schemas GET    /scim/v2/Schemas(.:format)                                                                        scim/v2/discovery#schemas
+#                                   GET    /scim/v2/Schemas/:id(.:format)                                                                    scim/v2/discovery#schema {id: /[^\/]+/}
 #                        scim_users GET    /scim/v2/Users(.:format)                                                                          scim/v2/users#index
 #                                   POST   /scim/v2/Users(.:format)                                                                          scim/v2/users#create
 #                         scim_user GET    /scim/v2/Users/:id(.:format)                                                                      scim/v2/users#show
 #                                   DELETE /scim/v2/Users/:id(.:format)                                                                      scim/v2/users#destroy
-#                              scim PATCH  /scim/v2/Users/:id(.:format)                                                                      scim/v2/users#update
+#                                   PATCH  /scim/v2/Users/:id(.:format)                                                                      scim/v2/users#update
 #                                   PUT    /scim/v2/Users/:id(.:format)                                                                      scim/v2/users#replace
+#                                          /scim/v2/*path(.:format)                                                                          scim/v2/discovery#not_found
 #                     api_v1_search GET    /api/v1/search(.:format)                                                                          api/v1/search#show
 #                               api        /api/*path(.:format)                                                                              api/errors#not_found
 #                             about GET    /about(.:format)                                                                                  home#about
