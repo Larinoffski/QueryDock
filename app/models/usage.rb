@@ -1,6 +1,7 @@
 # Search usage per organization and calendar month (UTC), counted in Redis (ADR 0025).
 #
-# Keys: usage:org:<organization id>:<YYYY-MM> and usage:org:<organization id>:key:<api key id>:<YYYY-MM>.
+# Keys: usage:org:<organization id>:<YYYY-MM> and usage:org:<organization id>:key:<api key id>:<YYYY-MM>
+# (quota: reserved and released), billable:org:<organization id>:<YYYY-MM> (served searches, billing, ADR 0031).
 # Every key carries the organization id and expires after EXPIRY, long enough for the billing flush.
 class Usage
   EXPIRY = 45.days.to_i
@@ -12,6 +13,14 @@ class Usage
       redis.call("INCR", KEYS[i])
       redis.call("EXPIRE", KEYS[i], ARGV[1])
     end
+    return 1
+  LUA
+
+  # The billable counter only ever goes up: it is what is reported to Stripe, so a search that was
+  # served can never be un-billed and a released (failed) one is never billed.
+  BILL = <<~LUA.freeze
+    redis.call("INCR", KEYS[1])
+    redis.call("EXPIRE", KEYS[1], ARGV[1])
     return 1
   LUA
 
@@ -45,6 +54,15 @@ class Usage
       redis.call("EVAL", RELEASE, 2, organization_key(organization, at), key_key(organization, api_key, at))
     end
 
+    # Counts a search that was served (HTTP 200) for billing. Never released.
+    def bill(organization, at: Time.now.utc)
+      redis.call("EVAL", BILL, 1, billable_key(organization, at), EXPIRY)
+    end
+
+    def billable_count(organization, at: Time.now.utc)
+      redis.call("GET", billable_key(organization, at)).to_i
+    end
+
     def count(organization, at: Time.now.utc)
       redis.call("GET", organization_key(organization, at)).to_i
     end
@@ -55,6 +73,10 @@ class Usage
 
     def organization_key(organization, at)
       "#{namespace}usage:org:#{organization.id}:#{period(at)}"
+    end
+
+    def billable_key(organization, at)
+      "#{namespace}billable:org:#{organization.id}:#{period(at)}"
     end
 
     def key_key(organization, api_key, at)

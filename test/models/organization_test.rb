@@ -4,17 +4,26 @@ require "test_helper"
 #
 # Table name: organizations
 #
-#  id         :bigint           not null, primary key
-#  country    :string(2)
-#  name       :string           not null
-#  plan       :string           default("free"), not null
-#  slug       :string           not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
+#  id                      :bigint           not null, primary key
+#  country                 :string(2)
+#  current_period_end      :datetime
+#  invoice_synced_at       :datetime
+#  name                    :string           not null
+#  past_due_since          :datetime
+#  plan                    :string           default("free"), not null
+#  slug                    :string           not null
+#  subscription_started_at :datetime
+#  subscription_status     :string
+#  subscription_synced_at  :datetime
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#  stripe_customer_id      :string
+#  stripe_subscription_id  :string
 #
 # Indexes
 #
-#  index_organizations_on_slug  (slug) UNIQUE
+#  index_organizations_on_slug                (slug) UNIQUE
+#  index_organizations_on_stripe_customer_id  (stripe_customer_id) UNIQUE
 #
 class OrganizationTest < ActiveSupport::TestCase
   test "generates a unique slug from the name" do

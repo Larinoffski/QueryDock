@@ -8,3 +8,13 @@ prune_searches:
   cron: "41 3 * * *"
   class: "PruneSearchesJob"
   queue: default
+
+report_usage:
+  cron: "*/5 * * * *"
+  class: "ReportUsageJob"
+  queue: default
+
+prune_stripe_events:
+  cron: "53 3 * * *"
+  class: "PruneStripeEventsJob"
+  queue: default

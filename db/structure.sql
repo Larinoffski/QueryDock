@@ -199,7 +199,15 @@ CREATE TABLE public.organizations (
     country character varying(2),
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    plan character varying DEFAULT 'free'::character varying NOT NULL
+    plan character varying DEFAULT 'free'::character varying NOT NULL,
+    stripe_customer_id character varying,
+    stripe_subscription_id character varying,
+    subscription_status character varying,
+    current_period_end timestamp(6) without time zone,
+    past_due_since timestamp(6) without time zone,
+    subscription_synced_at timestamp(6) without time zone,
+    invoice_synced_at timestamp(6) without time zone,
+    subscription_started_at timestamp(6) without time zone
 );
 
 
@@ -303,6 +311,78 @@ ALTER SEQUENCE public.sessions_id_seq OWNED BY public.sessions.id;
 
 
 --
+-- Name: stripe_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.stripe_events (
+    id bigint NOT NULL,
+    stripe_event_id character varying NOT NULL,
+    event_type character varying NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    received_at timestamp(6) without time zone NOT NULL,
+    processed_at timestamp(6) without time zone,
+    error text,
+    organization_id bigint,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: stripe_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.stripe_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: stripe_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.stripe_events_id_seq OWNED BY public.stripe_events.id;
+
+
+--
+-- Name: usage_reports; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.usage_reports (
+    id bigint NOT NULL,
+    organization_id bigint NOT NULL,
+    period character varying NOT NULL,
+    reported_quantity bigint DEFAULT 0 NOT NULL,
+    pending_total bigint,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT usage_reports_reported_quantity_non_negative CHECK ((reported_quantity >= 0))
+);
+
+
+--
+-- Name: usage_reports_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.usage_reports_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: usage_reports_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.usage_reports_id_seq OWNED BY public.usage_reports.id;
+
+
+--
 -- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -387,6 +467,20 @@ ALTER TABLE ONLY public.sessions ALTER COLUMN id SET DEFAULT nextval('public.ses
 
 
 --
+-- Name: stripe_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stripe_events ALTER COLUMN id SET DEFAULT nextval('public.stripe_events_id_seq'::regclass);
+
+
+--
+-- Name: usage_reports id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_reports ALTER COLUMN id SET DEFAULT nextval('public.usage_reports_id_seq'::regclass);
+
+
+--
 -- Name: users id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -463,6 +557,22 @@ ALTER TABLE ONLY public.searches
 
 ALTER TABLE ONLY public.sessions
     ADD CONSTRAINT sessions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: stripe_events stripe_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stripe_events
+    ADD CONSTRAINT stripe_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: usage_reports usage_reports_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_reports
+    ADD CONSTRAINT usage_reports_pkey PRIMARY KEY (id);
 
 
 --
@@ -558,6 +668,13 @@ CREATE UNIQUE INDEX index_organizations_on_slug ON public.organizations USING bt
 
 
 --
+-- Name: index_organizations_on_stripe_customer_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_organizations_on_stripe_customer_id ON public.organizations USING btree (stripe_customer_id);
+
+
+--
 -- Name: index_searches_on_api_key_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -579,6 +696,27 @@ CREATE INDEX index_sessions_on_user_id ON public.sessions USING btree (user_id);
 
 
 --
+-- Name: index_stripe_events_on_organization_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_stripe_events_on_organization_id ON public.stripe_events USING btree (organization_id);
+
+
+--
+-- Name: index_stripe_events_on_stripe_event_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_stripe_events_on_stripe_event_id ON public.stripe_events USING btree (stripe_event_id);
+
+
+--
+-- Name: index_usage_reports_on_organization_id_and_period; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_usage_reports_on_organization_id_and_period ON public.usage_reports USING btree (organization_id, period);
+
+
+--
 -- Name: index_users_on_email_address; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -593,11 +731,27 @@ CREATE TRIGGER audit_events_append_only BEFORE DELETE OR UPDATE ON public.audit_
 
 
 --
+-- Name: usage_reports fk_rails_02baa30969; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_reports
+    ADD CONSTRAINT fk_rails_02baa30969 FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
+
+
+--
 -- Name: invitations fk_rails_0fe4c14f0e; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.invitations
     ADD CONSTRAINT fk_rails_0fe4c14f0e FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
+
+
+--
+-- Name: stripe_events fk_rails_2c7e4e2bb2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stripe_events
+    ADD CONSTRAINT fk_rails_2c7e4e2bb2 FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE SET NULL;
 
 
 --
@@ -687,6 +841,9 @@ ALTER TABLE ONLY public.api_keys
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261128060002'),
+('20261128060001'),
+('20261128060000'),
 ('20261128050002'),
 ('20261128050001'),
 ('20261128050000'),

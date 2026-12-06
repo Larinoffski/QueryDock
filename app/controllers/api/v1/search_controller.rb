@@ -22,12 +22,13 @@ module Api
         organization = Current.organization
         api_key = Current.api_key
         at = Time.now.utc # one month for reserve and release, even across midnight
-        raise Api::Error.new(:quota_exceeded, plan: organization.plan, limit: organization.monthly_limit) unless Usage.reserve(organization, api_key, at:)
+        raise Api::Error.new(:quota_exceeded, plan: organization.effective_plan, limit: organization.monthly_limit) unless Usage.reserve(organization, api_key, at:)
 
         begin
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           result, @cached = Serp.search(query)
           render json: payload(query, result, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
+          Usage.bill(organization, at:)
         rescue StandardError
           Usage.release(organization, api_key, at:)
           raise

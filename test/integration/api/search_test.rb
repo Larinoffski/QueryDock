@@ -214,6 +214,19 @@ class Api::SearchTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal 0, Usage.count(organizations(:acme))
+    assert_equal 0, Usage.billable_count(organizations(:acme))
+  end
+
+  test "a served search is also counted as billable, a refused or failed one is not" do
+    search
+
+    assert_equal 1, Usage.billable_count(organizations(:acme))
+
+    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 100)
+    search
+
+    assert_response :too_many_requests
+    assert_equal 1, Usage.billable_count(organizations(:acme))
   end
 
   test "control characters in any string parameter are 400" do
