@@ -34,4 +34,16 @@ end
 
 demo_org.invitations.find_or_create_by!(email: "invited@example.com") { |invitation| invitation.invited_by = demo }
 
+# One demo API key per demo organization. The plaintext exists only at creation, so it is printed
+# when the key is created; re-seeding does not create (or reprint) it: run
+# `make api-key ORG=<slug> NAME=<name>` for a new one.
+[ [ demo_org, demo ], [ second_org, other_owner ] ].each do |organization, owner|
+  if organization.api_keys.active.exists?(name: "Demo key")
+    puts "API key \"Demo key\" of #{organization.name} exists already (shown only when it was created)."
+  else
+    key = ApiKey.issue!(organization:, name: "Demo key", created_by: owner)
+    puts "API key for #{organization.name} (#{organization.slug}): #{key.plaintext}"
+  end
+end
+
 puts "Seeded. Demo login: demo@example.com / Demo-Passw0rd; platform admin: admin@example.com / Admin-Passw0rd"

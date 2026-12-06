@@ -25,3 +25,4 @@ ignore_unused:
   # Built from a variable (a role or locale name).
   - "memberships.roles.*"
   - "locales.*"
+  - "api.errors.*"

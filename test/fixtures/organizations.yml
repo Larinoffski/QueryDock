@@ -5,6 +5,7 @@
 #  id         :bigint           not null, primary key
 #  country    :string(2)
 #  name       :string           not null
+#  plan       :string           default("free"), not null
 #  slug       :string           not null
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
@@ -21,3 +22,8 @@ acme:
 globex:
   name: Globex
   slug: globex
+
+initech:
+  name: Initech
+  slug: initech
+  plan: pro

@@ -109,4 +109,7 @@ group :test do
 
   # Coverage with a minimum threshold
   gem "simplecov", require: false
+
+  # Validates real API responses against docs/openapi.yaml
+  gem "json_schemer", require: false
 end

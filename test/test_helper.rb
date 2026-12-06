@@ -19,6 +19,7 @@ abort "Refusing to run tests against database #{database.inspect}: its name must
 
 require "rails/test_help"
 require_relative "test_helpers/session_test_helper"
+require_relative "test_helpers/api_key_test_helper"
 require "webmock/minitest"
 
 # No external HTTP in tests. stripe-mock (Stripe API stub) and localhost (system tests) are allowed.
@@ -28,11 +29,21 @@ module ActiveSupport
   class TestCase
     # Run tests in parallel with specified workers
     parallelize(workers: :number_of_processors)
-    parallelize_setup { |worker| SimpleCov.command_name "#{SimpleCov.command_name}-#{worker}" }
+    parallelize_setup do |worker|
+      SimpleCov.command_name "#{SimpleCov.command_name}-#{worker}"
+      Usage.namespace = "test#{worker}:"
+    end
     parallelize_teardown { |_worker| SimpleCov.result }
 
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
+
+    # Redis counters and the shared SERP cache must not leak between tests.
+    setup do
+      Usage.namespace ||= "test:"
+      Usage.redis.call("DEL", *Usage.redis.call("KEYS", "#{Usage.namespace}*").presence || [ "none" ])
+      Rails.cache.clear
+    end
 
     # Add more helper methods to be used by all tests here...
 
