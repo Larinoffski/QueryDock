@@ -33,6 +33,15 @@ class DashboardStreamTest < ActionCable::Channel::TestCase
     assert_predicate subscription, :rejected?
   end
 
+  test "a deactivated member cannot subscribe with the name they already hold" do
+    name = signed(organizations(:acme))
+    memberships(:carol_acme).deactivate!
+    stub_connection current_user: users(:carol)
+    subscribe signed_stream_name: name
+
+    assert_predicate subscription, :rejected?
+  end
+
   test "a member cannot use the admin stream" do
     stub_connection current_user: users(:carol)
     subscribe signed_stream_name: signed(organizations(:acme), role: "admin")

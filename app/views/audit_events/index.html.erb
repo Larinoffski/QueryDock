@@ -43,7 +43,7 @@
           <% @events.each do |event| %>
             <tr id="<%= dom_id(event) %>">
               <td class="whitespace-nowrap px-6 py-3 text-gray-600"><%= l(event.created_at, format: :long) %></td>
-              <td class="px-3 py-3 text-gray-900"><%= event.actor&.name || t(".system") %></td>
+              <td class="px-3 py-3 text-gray-900"><%= event.actor&.name || event.metadata["actor"] || t(".system") %></td>
               <td class="px-3 py-3 text-gray-900"><%= audit_action_label(event) %></td>
               <td class="px-3 py-3 text-gray-600"><%= event.subject_type ? "#{event.subject_type} ##{event.subject_id}" : "-" %></td>
               <td class="max-w-xs px-3 py-3 text-gray-600"><%= audit_metadata_summary(event) %></td>

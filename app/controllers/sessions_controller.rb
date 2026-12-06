@@ -8,7 +8,9 @@ class SessionsController < ApplicationController
   end
 
   def create
-    if user = User.authenticate_by(params.permit(:email_address, :password))
+    if sso_required?(params[:email_address])
+      redirect_to new_sso_path(email_address: params[:email_address].to_s.strip.downcase), alert: t(".sso_required")
+    elsif user = User.authenticate_by(params.permit(:email_address, :password))
       start_new_session_for user
       set_current_organization
       AuditEvent.record("user.signed_in", subject: user)
@@ -26,6 +28,17 @@ class SessionsController < ApplicationController
   end
 
   private
+    # The domain's organization enforces SSO and this is not one of its owners: the password is not
+    # even checked. The refusal is audited.
+    def sso_required?(email)
+      email = email.to_s.strip.downcase
+      user = User.find_by(email_address: email)
+      return false if (user || User.new(email_address: email)).password_sign_in_allowed?
+
+      AuditEvent.record("sso.password_sign_in_refused", metadata: { email: email.first(255) }, organization: SsoConnection.for_email(email).organization, actor: nil)
+      true
+    end
+
     # Never records the password. The email is what was typed, known or not.
     def record_failed_sign_in
       email = params[:email_address].to_s.strip.downcase.first(255)

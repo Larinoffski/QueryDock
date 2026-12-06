@@ -27,6 +27,7 @@
 class Invitation < ApplicationRecord
   class AlreadyAccepted < StandardError; end
   class EmailMismatch < StandardError; end
+  class Deactivated < StandardError; end
 
   INVITABLE_ROLES = %w[member admin].freeze
 
@@ -69,7 +70,11 @@ class Invitation < ApplicationRecord
       raise AlreadyAccepted if accepted_at
       raise EmailMismatch unless email_matches?(user)
 
-      membership = organization.memberships.find_or_create_by!(user: user) { |m| m.role = role }
+      existing = organization.all_memberships.find_by(user: user)
+      # Access taken away through SCIM is not given back by an invitation.
+      raise Deactivated if existing&.deactivated?
+
+      membership = existing || organization.all_memberships.create!(user: user, role: role)
       update!(accepted_at: Time.current)
       AuditEvent.record("invitation.accepted", subject: self, metadata: { email: user.email_address }, organization: organization, actor: user)
       membership
@@ -78,6 +83,6 @@ class Invitation < ApplicationRecord
 
   private
     def not_already_a_member
-      errors.add(:email, :already_member) if organization&.users&.exists?(email_address: email)
+      errors.add(:email, :already_member) if organization&.all_memberships&.joins(:user)&.exists?(users: { email_address: email })
     end
 end

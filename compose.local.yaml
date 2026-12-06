@@ -1,2 +1,15 @@
 # Overlay for ENV=local. Local development: dev target, code bind-mounted, fake keys from envs/mock.env.
-services: {}
+services:
+  # Mock SAML identity provider (ADR 0038). The browser reaches it at http://localhost:4100 (the URLs
+  # in its metadata); the app fetches the metadata over the compose network at http://mock-saml:4000.
+  mock-saml:
+    image: boxyhq/mock-saml:1.5.0
+    environment:
+      APP_URL: http://localhost:4100
+      ENTITY_ID: http://localhost:4100/entityid
+      # The mock IdP only signs in addresses of these domains (default: example.com, example.org).
+      ALLOWED_EMAIL_DOMAINS: acme.test,example.com,example.org
+      PRIVATE_KEY: ${MOCK_SAML_PRIVATE_KEY:?}
+      PUBLIC_KEY: ${MOCK_SAML_PUBLIC_KEY:?}
+    ports:
+      - "127.0.0.1:4100:4000"

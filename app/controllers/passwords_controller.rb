@@ -9,7 +9,9 @@ class PasswordsController < ApplicationController
   end
 
   def create
-    if user = User.find_by(email_address: params[:email_address])
+    # Same answer for every address (no enumeration): where SSO is enforced the mail is skipped silently.
+    user = User.find_by(email_address: params[:email_address])
+    if user&.password_sign_in_allowed?
       PasswordsMailer.reset(user).deliver_later
       AuditEvent.record("user.password_reset_requested", subject: user, organization: user.default_organization, actor: nil)
     end
@@ -21,6 +23,8 @@ class PasswordsController < ApplicationController
   end
 
   def update
+    return redirect_to new_sso_path(email_address: @user.email_address), alert: t("sso.password_refused") unless @user.password_sign_in_allowed?
+
     if @user.update(params.permit(:password, :password_confirmation))
       @user.sessions.destroy_all
       AuditEvent.record("user.password_reset_completed", subject: @user, organization: @user.default_organization, actor: nil)

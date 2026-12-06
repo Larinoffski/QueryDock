@@ -22,6 +22,8 @@ class InvitationAcceptancesController < ApplicationController
     render :mismatch, status: :forbidden
   rescue Invitation::AlreadyAccepted
     render :invalid, status: :not_found
+  rescue Invitation::Deactivated
+    render "errors/forbidden", status: :forbidden
   end
 
   private

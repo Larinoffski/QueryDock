@@ -2,17 +2,20 @@
 #
 # Table name: memberships
 #
-#  id              :bigint           not null, primary key
-#  role            :string           default("member"), not null
-#  created_at      :datetime         not null
-#  updated_at      :datetime         not null
-#  organization_id :bigint           not null
-#  user_id         :bigint           not null
+#  id               :bigint           not null, primary key
+#  deactivated_at   :datetime
+#  role             :string           default("member"), not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  organization_id  :bigint           not null
+#  scim_external_id :string
+#  user_id          :bigint           not null
 #
 # Indexes
 #
-#  index_memberships_on_organization_id              (organization_id)
-#  index_memberships_on_user_id_and_organization_id  (user_id,organization_id) UNIQUE
+#  index_memberships_on_organization_id                       (organization_id)
+#  index_memberships_on_organization_id_and_scim_external_id  (organization_id,scim_external_id) UNIQUE WHERE (scim_external_id IS NOT NULL)
+#  index_memberships_on_user_id_and_organization_id           (user_id,organization_id) UNIQUE
 #
 # Foreign Keys
 #

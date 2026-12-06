@@ -30,4 +30,5 @@ ignore_unused:
   - "billings.plans.*"
   - "billings.statuses.*"
   - "audit_events.actions.*"
+  - "sso_connections.metadata_errors.*"
   - "dashboards.search.statuses.*"

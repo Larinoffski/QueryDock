@@ -19,6 +19,10 @@
     <li><%= nav_item t("layouts.nav.settings"), edit_settings_path, :cog %></li>
     <% if Current.membership.admin_or_owner? %>
       <li><%= nav_item t("layouts.nav.organization_settings"), edit_organization_path, :cog %></li>
+      <li><%= nav_item t("layouts.nav.sso"), sso_connection_path, :key %></li>
+    <% end %>
+    <% if Current.user.admin? %>
+      <li><%= nav_item t("layouts.nav.sso_domains"), admin_sso_connections_path, :users %></li>
     <% end %>
   </ul>
 </nav>

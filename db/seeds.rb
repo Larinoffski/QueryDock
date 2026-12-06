@@ -68,4 +68,21 @@ if demo_org.audit_events.where(action: "user.settings_updated").count < 5
   end)
 end
 
+# Enterprise SSO for the demo organization against the mock IdP (compose service mock-saml): the
+# domain is verified, JIT is on. Sign in with SSO at /sso/new, enter anyone@acme.test, pick any user
+# name on the mock IdP's page and come back as a JIT member. The app reads the IdP metadata over the
+# compose network (http://mock-saml:4000); the browser talks to http://localhost:4100.
+sso = SsoConnection.find_or_initialize_by(organization: demo_org)
+sso.assign_attributes(email_domain: "acme.test", idp_metadata_url: "http://mock-saml:4000/api/saml/metadata", jit_enabled: true) if sso.new_record?
+sso.save!
+sso.verify! unless sso.verified?
+begin
+  sso.refresh_metadata! unless sso.ready?
+rescue SsoConnection::IdpMetadata::MetadataError => error
+  puts "SSO: could not read the mock IdP metadata (#{error.message}). Is the mock-saml service up? Re-run make seed."
+end
+unless sso.scim_token?
+  puts "SCIM token for #{demo_org.name} (shown once): #{sso.rotate_scim_token!}"
+end
+
 puts "Seeded. Demo login: demo@example.com / Demo-Passw0rd; platform admin: admin@example.com / Admin-Passw0rd"
