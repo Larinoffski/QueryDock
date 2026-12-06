@@ -57,7 +57,7 @@
       </table>
     </div>
 
-    <% if @pagy.last > 1 %>
+    <% if @pagy.previous || @pagy.next %>
       <div class="mt-4 flex justify-center"><%= @pagy.series_nav(aria_label: t(".pagination")).html_safe %></div>
     <% end %>
   <% end %>

@@ -34,4 +34,15 @@ class Serp::ParsersTest < ActiveSupport::TestCase
 
     assert_equal "https://example.org/a?b=1", Serp.parse("google", html)[:organic_results].first[:link]
   end
+
+  test "selectors are translated to XPath once, not on every parse" do
+    html = File.read(Dir[Rails.root.join("test/fixtures/files/serp/google_*.html")].first)
+    Serp.parse("google", html)
+    translated = Serp::Parsers::Base.translated_selectors
+
+    assert_not_empty translated
+    Serp.parse("google", html)
+
+    assert_equal translated, Serp::Parsers::Base.translated_selectors
+  end
 end
