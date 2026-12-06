@@ -10,7 +10,7 @@ module Api
     # Before authentication, so a flood of requests with bad or no keys is cut off too. The counters
     # live in Rails.cache (Redis outside tests), shared by all app processes.
     rate_limit to: Rails.configuration.x.api.ip_rate_limit, within: Rails.configuration.x.api.ip_rate_window,
-      by: -> { request.remote_ip }, with: :ip_rate_limited, store: Rails.cache, scope: "api-ip"
+      by: -> { request.remote_ip }, with: :ip_rate_limited, store: RateLimitStore.new, scope: "api-ip"
     before_action :authenticate_api_key
 
     private

@@ -7,7 +7,7 @@ class StripeWebhooksController < ActionController::API
   MAX_BODY_BYTES = 1.megabyte
 
   rate_limit to: Rails.configuration.x.billing.webhook_rate_limit, within: 1.minute, by: -> { request.remote_ip },
-    store: Rails.cache, with: -> { head :too_many_requests }
+    store: RateLimitStore.new, with: -> { head :too_many_requests }
 
   def create
     return head :content_too_large if request.content_length.to_i > MAX_BODY_BYTES

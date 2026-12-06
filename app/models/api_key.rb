@@ -28,7 +28,9 @@
 #  fk_rails_...  (organization_id => organizations.id) ON DELETE => cascade
 #
 class ApiKey < ApplicationRecord
-  SCOPES = %w[search].freeze
+  SCOPES = %w[search playground].freeze
+  # Internal key of the playground: it cannot authenticate API requests (they need the search scope).
+  PLAYGROUND_NAME = "Playground".freeze
   PREFIX_LENGTH = 8
   SECRET_LENGTH = 32
   LAST_USED_INTERVAL = 1.minute
@@ -40,6 +42,10 @@ class ApiKey < ApplicationRecord
   attr_reader :plaintext
 
   scope :active, -> { where(revoked_at: nil) }
+  # Keys that people manage (the playground's internal key is not one of them) and keys that
+  # can call the search API.
+  scope :listed, -> { where.not(scopes: [ "playground" ]) }
+  scope :searchable, -> { where("? = ANY(scopes)", "search") }
 
   normalizes :name, with: ->(n) { n.strip }
 
@@ -61,14 +67,28 @@ class ApiKey < ApplicationRecord
   end
 
   # Creates a key and audits it; the returned record answers #plaintext.
-  def self.issue!(organization:, name:, created_by: nil, scopes: [ "search" ])
+  def self.issue!(organization:, name:, created_by: nil, scopes: [ "search" ], audit: true)
     transaction do
       organization.api_keys.build(name:, created_by:, scopes:).tap do |key|
         key.generate_token
         key.save!
-        AuditEvent.record("api_key.created", subject: key, metadata: { name: key.name, prefix: key.prefix }, organization:, actor: created_by)
+        AuditEvent.record("api_key.created", subject: key, metadata: { name: key.name, prefix: key.prefix }, organization:, actor: created_by) if audit
       end
     end
+  end
+
+  # The organization's internal playground key: attributes playground searches and their usage to
+  # "Playground" in the key counters. Its plaintext is discarded, so nobody can use it elsewhere.
+  # A partial unique index allows one active playground key per organization; a concurrent first
+  # use loses the race and finds the winner's key. It is internal, so it is not audited.
+  def self.playground_for(organization)
+    find_playground(organization) || issue!(organization:, name: PLAYGROUND_NAME, scopes: [ "playground" ], audit: false)
+  rescue ActiveRecord::RecordNotUnique
+    find_playground(organization)
+  end
+
+  def self.find_playground(organization)
+    organization.api_keys.active.find_by(name: PLAYGROUND_NAME, scopes: [ "playground" ])
   end
 
   def generate_token

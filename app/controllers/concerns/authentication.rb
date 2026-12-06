@@ -44,7 +44,7 @@ module Authentication
     end
 
     def after_authentication_url
-      session.delete(:return_to_after_authenticating) || members_url
+      session.delete(:return_to_after_authenticating) || dashboard_url
     end
 
     # The Rails session is reset on sign-in (session fixation); only the return-to URL is carried over.
