@@ -1,0 +1,7 @@
+---
+en:
+  api_docs:
+    show:
+      intro_html: Interactive reference for the Search API, rendered from %{document}.
+        Calls need an API key; see the Search API guide for examples.
+      title: API reference

@@ -70,6 +70,8 @@
 #                                          /scim/v2/*path(.:format)                                                                          scim/v2/discovery#not_found
 #                        v1_results GET    /v1/results(.:format)                                                                             v1/results#show
 #                                v1        /v1/*path(.:format)                                                                               v1/errors#not_found
+#                          api_docs GET    /docs(.:format)                                                                                   api_docs#show
+#                  api_docs_openapi GET    /docs/openapi.yaml                                                                                api_docs#openapi
 #                             about GET    /about(.:format)                                                                                  home#about
 #                              root GET    /                                                                                                 home#index
 #  turbo_recede_historical_location GET    /recede_historical_location(.:format)                                                             turbo/native/navigation#recede
@@ -190,6 +192,10 @@ Rails.application.routes.draw do
     get "results", to: "results#show"
     match "*path", to: "errors#not_found", via: :all
   end
+
+  # Swagger UI over docs/openapi.yaml (ADR 0042, docs/api-docs.md).
+  get "docs", to: "api_docs#show", as: :api_docs
+  get "docs/openapi.yaml", to: "api_docs#openapi", as: :api_docs_openapi, format: false
 
   get "about" => "home#about"
   root "home#index"
