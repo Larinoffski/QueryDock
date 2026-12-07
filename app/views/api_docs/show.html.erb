@@ -1,0 +1,13 @@
+<% content_for :title, t(".title") %>
+<% content_for :head do %>
+  <%# Swagger UI is loaded by a full page load only, so the controller below always finds its stylesheet. %>
+  <meta name="turbo-visit-control" content="reload">
+  <%= stylesheet_link_tag "swagger-ui" %>
+<% end %>
+
+<main class="mx-auto max-w-6xl px-4 py-8">
+  <h1 class="text-2xl font-semibold text-gray-900"><%= t(".title") %></h1>
+  <p class="mt-2 text-sm text-gray-600"><%= t(".intro_html", document: link_to("openapi.yaml", api_docs_openapi_path, class: "underline")) %></p>
+
+  <div class="mt-6" data-controller="api-docs" data-api-docs-url-value="<%= api_docs_openapi_path %>"></div>
+</main>

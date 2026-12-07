@@ -14,7 +14,7 @@ A small SaaS around a search results API. A team signs up, issues API keys and c
 
 **Measured, not guessed.** Flame graphs, memory profiles, `EXPLAIN ANALYZE` on two million rows and k6 load runs against the production image; the fixes that mattered and the one that did not are both written down. → [docs/performance.md](docs/performance.md)
 
-**Built to be checked.** Strict linters and security scanners, 96.5% line coverage, responses validated against the OpenAPI document, a Terraform layout for AWS validated in CI, and 41 decision records explaining the trade-offs. → [docs/stack.md](docs/stack.md)
+**Built to be checked.** Strict linters and security scanners, 96.5% line coverage, responses validated against the OpenAPI document, a Terraform layout for AWS validated in CI, and 42 decision records explaining the trade-offs. → [docs/stack.md](docs/stack.md)
 
 **Stack:** Ruby 3.4, Rails 8.1, PostgreSQL 18, Redis 8, Sidekiq 8, Hotwire (Turbo, Stimulus), Tailwind CSS 4, Stripe (stripe-mock locally), ruby-saml, Docker Compose, Terraform. Exact versions: `Gemfile.lock`.
 
@@ -59,14 +59,14 @@ Every target, parameter and caveat: [docs/make.md](docs/make.md). `make help` li
 | [docs/stack.md](docs/stack.md) | One section per technology: where it is used, why it was chosen, how to see it working |
 | [docs/features/](docs/features/) | Feature guides: accounts, search API, billing, dashboard, SSO and SCIM, security, operations |
 | [docs/architecture.md](docs/architecture.md) | Mermaid diagrams: containers, request flows, data model, AWS deployment |
-| [docs/api.md](docs/api.md) and [docs/openapi.yaml](docs/openapi.yaml) | Search API reference and OpenAPI description |
+| [docs/api.md](docs/api.md) and [docs/openapi.yaml](docs/openapi.yaml) | Search API reference and OpenAPI description, browsable at `/docs` ([docs/api-docs.md](docs/api-docs.md)) |
 | [docs/stripe.md](docs/stripe.md) | Stripe integration, stripe-mock, going live |
 | [docs/performance.md](docs/performance.md) | Benchmarks, profiles, load tests and results |
 | [docs/deployment.md](docs/deployment.md) | Environments and branches, AWS setup, release, hotfix and rollback steps |
 | [docs/make.md](docs/make.md) | Make targets |
 | [envs/README.md](envs/README.md) | Environments, variables, secrets, load order |
 | [infra/terraform/README.md](infra/terraform/README.md) | AWS infrastructure as code |
-| [docs/adr/](docs/adr/) | 41 architecture decision records |
+| [docs/adr/](docs/adr/) | 42 architecture decision records |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Commit and branch conventions |
 
 The index is in [docs/README.md](docs/README.md).
@@ -88,7 +88,7 @@ The index is in [docs/README.md](docs/README.md).
 ## Quality
 
 - `make lint` enforces RuboCop (rails-omakase plus performance and minitest cops), ERB lint, i18n-tasks (no missing or unused EN/ES keys), Brakeman, bundler-audit and database_consistency.
-- `make test` runs 629 tests and 18 system tests (headless Chromium) at 96.5% line coverage, with a 90% minimum enforced by SimpleCov. Responses are validated against the OpenAPI schema; tenant isolation has its own test.
+- `make test` runs 634 tests and 19 system tests (headless Chromium) at 96.5% line coverage, with a 90% minimum enforced by SimpleCov. Responses are validated against the OpenAPI schema; tenant isolation has its own test.
 - CI runs the same checks without secrets (`ENV=test`), secret scanning (gitleaks), compose validation for every environment and a Terraform validation.
 
 Decisions and trade-offs are recorded in [docs/adr/](docs/adr/).
