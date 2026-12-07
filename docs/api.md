@@ -1,6 +1,6 @@
 # Search API
 
-`GET /v1/results` returns the results page of a search source as JSON: organic results, ads, questions, related searches and pagination. Result pages are generated locally and parsed, no real search engine is called (ADR 0024). The machine-readable description is [openapi.yaml](openapi.yaml) (OpenAPI 3.1); a test validates real responses against it.
+`GET /v1/results` returns the results page of a search source as JSON: organic results, ads, questions, related searches and pagination. Result pages are generated locally and parsed, no real search engine is called (ADR 0024). The machine-readable description is [openapi.yaml](openapi.yaml) (OpenAPI 3.1); a test validates real responses against it. The app renders it in Swagger UI at `/docs` ([api-docs.md](api-docs.md)).
 
 ## Getting a key
 
