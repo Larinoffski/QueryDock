@@ -48,9 +48,9 @@ All limits use `RateLimitStore` over `Rails.cache` (Redis), which logs and repor
 
 ## Logging filters
 
-- Filtered parameters (`config/initializers/filter_parameter_logging.rb`): `passw`, `email`, `api_key`, `q`, `secret`, `token`, `_key`, `crypt`, `salt`, `certificate`, `saml`, `otp`, `ssn`, `cvv`, `cvc`.
+- Filtered parameters (`config/initializers/filter_parameter_logging.rb`): `passw`, `email`, `query`, `secret`, `token`, `_key`, `crypt`, `salt`, `certificate`, `saml`, `otp`, `ssn`, `cvv`, `cvc`.
 - `lib/sensitive_path.rb` hides tokens in `/invitations/` and `/passwords/` paths and applies the same filter to query strings in the JSON log lines.
-- Lograge writes `q_length`, never `q` ([ADR 0028](../adr/0028-search-log-retention-and-no-raw-queries-in-request-logs.md)). Stored `Search` rows hold raw queries and are pruned after `SEARCH_LOG_RETENTION_DAYS`; processed Stripe events (customer data) after `STRIPE_EVENT_RETENTION_DAYS`.
+- Lograge writes `query_length`, never `query` ([ADR 0028](../adr/0028-search-log-retention-and-no-raw-queries-in-request-logs.md)). Stored `Search` rows hold raw queries and are pruned after `SEARCH_LOG_RETENTION_DAYS`; processed Stripe events (customer data) after `STRIPE_EVENT_RETENTION_DAYS`.
 - Failed sign-ins log the typed email in the audit log, never the password.
 
 ## Webhook verification
@@ -86,7 +86,6 @@ For AI coding assistants working in the repository ([ADR 0007](../adr/0007-agent
 - **Sessions are not organization-scoped**: one session covers every organization of the user; the current organization is a session value. SCIM deactivation in one organization signs the user out of all.
 - **Production mail delivery is not configured**: `config/environments/production.rb` sets no delivery method, so password reset mail would not be delivered until one is chosen ([operations.md](operations.md#before-a-real-deployment)).
 - **Redis is a single instance for cache and counters**: one `REDIS_URL` serves the cache, rate limits, billing counters, SSO state, Action Cable and Sidekiq. It needs persistence and a no-eviction policy; a cache-style eviction policy would drop billing data. Splitting the cache onto its own instance needs a configuration and code change.
-- API keys may be sent as a query parameter, which leaks into URLs and proxy logs; the header is preferred ([api.md](../api.md#authentication)).
 - Domain verification for SSO is a manual staff step, not a DNS check.
 - API keys of a deactivated user stay valid because keys belong to the organization ([ADR 0037](../adr/0037-scim-2-with-a-per-organization-token-and-immediate-deactivation.md)).
 - No two-factor authentication, no per-key scopes beyond `search` and the internal `playground`, no WAF (left out of the Terraform layout, [ADR 0041](../adr/0041-terraform-for-aws-ecs-fargate-validated-only.md)).

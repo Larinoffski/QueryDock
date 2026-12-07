@@ -15,7 +15,7 @@ es:
       organic: Resultados orgánicos
       questions: Preguntas relacionadas
       raw_json: JSON sin procesar
-      summary: Unos %{count} resultados (%{seconds} s)
+      summary: Unos %{count} resultados (%{ms} ms)
       title: Resultados
     show:
       api_key: Clave de API
@@ -23,13 +23,13 @@ es:
         Cuentan para tu cuota mensual, se registran y comparten el límite de peticiones
         con la API.
       country: País
-      engine: Motor
       language: Idioma
       lead: Prueba una búsqueda y mira lo que devuelve la API.
       no_cache: Omitir la caché (no_cache)
       page: Página
-      q: Consulta
-      q_placeholder: granos de café
+      query: Consulta
+      query_placeholder: granos de café
       session_key: Clave de sesión del playground
+      source: Fuente
       submit: Buscar
       title: Playground

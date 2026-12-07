@@ -2,17 +2,17 @@ require "test_helper"
 
 class SerpTest < ActiveSupport::TestCase
   def query(**overrides)
-    Serp::Query.new({ engine: "google", q: "coffee beans" }.merge(overrides))
+    Serp::Query.new({ source: "google", query: "coffee beans" }.merge(overrides))
   end
 
   test "search generates on a miss and serves the cache on a hit" do
     first, first_cached = Serp.search(query)
-    second, second_cached = Serp.search(query(q: "  Coffee BEANS"))
+    second, second_cached = Serp.search(query(query: "  Coffee BEANS"))
 
     assert_not first_cached
     assert second_cached
     assert_equal first, second
-    assert_equal 10, first[:organic_results].size
+    assert_equal 10, first[:organic].size
   end
 
   test "no_cache regenerates and refreshes the entry" do

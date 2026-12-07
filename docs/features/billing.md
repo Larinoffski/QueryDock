@@ -8,7 +8,7 @@ Organizations start on a free plan with a hard monthly cap, upgrade to Pro throu
 
 ### Plans and the effective plan
 
-`Organization::PLANS` (`app/models/organization.rb`): `free` has 100 searches a month with a hard cap, `pro` includes 5,000 and has no hard cap (overage is billed). Limits follow `effective_plan` (`Organization::Billable`): an organization is `pro` only if its plan is `pro` **and** the subscription is in good standing: status `active` or `trialing`, or `past_due` for less than `STRIPE_PAST_DUE_GRACE_DAYS` since `past_due_since`. Canceled, unpaid, or past due beyond the grace period means free limits again. The `billing` page, the dashboard, quota checks and the playground all use the effective plan.
+`Organization::PLANS` (`app/models/organization.rb`): `free` has 250 searches a month with a hard cap, `pro` includes 10,000 and has no hard cap (overage is billed). Limits follow `effective_plan` (`Organization::Billable`): an organization is `pro` only if its plan is `pro` **and** the subscription is in good standing: status `active` or `trialing`, or `past_due` for less than `STRIPE_PAST_DUE_GRACE_DAYS` since `past_due_since`. Canceled, unpaid, or past due beyond the grace period means free limits again. The `billing` page, the dashboard, quota checks and the playground all use the effective plan.
 
 ### Checkout and Portal
 
@@ -41,7 +41,7 @@ Reporting a period is **two-phase** (`usage_reports`: `reported_quantity`, `pend
 1. If `pending_total` is set (a crash left a send in doubt), send it again with the same identifier `org-<id>-<period>-<pending_total>` and value `pending_total - reported_quantity`; on success store `reported_quantity` and clear `pending_total`.
 2. If the counter is above `reported_quantity`, commit `pending_total` in a short transaction, send the meter event (`Stripe::Billing::MeterEvent`, event name `STRIPE_METER_EVENT_NAME`, payload `stripe_customer_id` and `value`) with no database lock held, then commit `reported_quantity` with a conditional update.
 
-Stripe ignores a repeated identifier, so any crash retries the same pair without double counting. All usage is reported; the included 5,000 are free through the graduated tiers of the metered price configured in Stripe, so the app never needs to know the price.
+Stripe ignores a repeated identifier, so any crash retries the same pair without double counting. All usage is reported; the included 10,000 are free through the graduated tiers of the metered price configured in Stripe, so the app never needs to know the price.
 
 **Usage is reported before a cancellation is applied.** When `customer.subscription.deleted` arrives, `StripeEvent#process!` first calls `flush_usage` for the organization and only then applies the cancellation (`report_usage_before_cancellation`). If the report fails, the event stays unprocessed and the job retries. This runs **outside the event's transaction on purpose**: the two-phase report depends on its own short commits around the HTTP call, and inside an outer transaction a rollback would forget what Stripe already accepted, billing twice on the retry.
 

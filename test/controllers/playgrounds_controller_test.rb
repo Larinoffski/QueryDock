@@ -4,7 +4,7 @@ class PlaygroundsControllerTest < ActionDispatch::IntegrationTest
   setup { sign_in_as users(:carol) }
 
   def search(params = {})
-    post playground_path, params: { engine: "google", q: "coffee beans" }.merge(params)
+    post playground_path, params: { source: "google", query: "coffee beans" }.merge(params)
   end
 
   test "requires sign in" do
@@ -19,7 +19,7 @@ class PlaygroundsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#playground-billing-note", /count against your monthly quota/
-    assert_select "turbo-frame#playground form select[name=engine]"
+    assert_select "turbo-frame#playground form select[name=source]"
     assert_select "select[name=api_key_id] option", text: "Playground session key"
   end
 
@@ -39,9 +39,9 @@ class PlaygroundsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#playground-result li", minimum: 10
     assert_select "#playground-result", /Related questions/
-    assert_select "#raw-json code", /"organic_results"/
+    assert_select "#raw-json code", /"organic"/
     assert_select "[data-clipboard-target=source]", /curl -H "Authorization: Bearer \$QUERYDOCK_KEY"/
-    assert_select "[data-clipboard-target=source]", %r{/api/v1/search\?}
+    assert_select "[data-clipboard-target=source]", %r{/v1/results\?}
   end
 
   test "a chosen key gets the usage" do
@@ -58,7 +58,7 @@ class PlaygroundsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "invalid parameters answer 422 with the errors and use no quota" do
-    search(q: "")
+    search(query: "")
 
     assert_response :unprocessable_entity
     assert_select "#playground [role=alert]"
@@ -67,13 +67,13 @@ class PlaygroundsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the free plan hard cap refuses with a message" do
-    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 100)
+    Usage.redis.call("SET", Usage.organization_key(organizations(:acme), Time.now.utc), 250)
 
     search
 
     assert_response :too_many_requests
-    assert_select "#playground-error", /monthly quota of 100 searches on the Free plan/
-    assert_equal 100, Usage.count(organizations(:acme))
+    assert_select "#playground-error", /monthly quota of 250 searches on the Free plan/
+    assert_equal 250, Usage.count(organizations(:acme))
   end
 
   test "shares the organization rate limit with the API" do

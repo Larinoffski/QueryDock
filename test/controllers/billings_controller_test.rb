@@ -16,7 +16,7 @@ class BillingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#billing-plan", "Free"
     assert_select "#billing-status", "No subscription"
-    assert_select "#billing-usage", /42 of 100 included/
+    assert_select "#billing-usage", /42 of 250 included/
     assert_select "form[action=?]", billing_checkout_path
     assert_select "form[action=?]", billing_portal_path, count: 0
   end
@@ -26,14 +26,14 @@ class BillingsControllerTest < ActionDispatch::IntegrationTest
     organization.memberships.create!(user: users(:alice), role: :owner)
     sign_in_as users(:alice)
     patch current_organization_path, params: { organization_id: organization.id }
-    Usage.redis.call("SET", Usage.organization_key(organization, Time.now.utc), 5_300)
+    Usage.redis.call("SET", Usage.organization_key(organization, Time.now.utc), 10_300)
 
     get billing_path
 
     assert_select "#billing-plan", "Pro"
     assert_select "#billing-status", "Active"
     assert_select "#billing-period-end", /#{organization.current_period_end.year}/
-    assert_select "#billing-usage", /5,300 of 5,000 included/
+    assert_select "#billing-usage", /10,300 of 10,000 included/
     assert_select "#billing-overage", /300 searches over/
     assert_select "form[action=?]", billing_portal_path
     assert_select "form[action=?]", billing_checkout_path, count: 0

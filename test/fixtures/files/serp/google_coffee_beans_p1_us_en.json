@@ -1,143 +1,124 @@
 {
   "total_results": 453025461,
-  "organic_results": [
+  "organic": [
     {
       "position": 1,
       "title": "How to choose Coffee Beans | Bluelantern",
-      "link": "https://www.bluelantern.com/articles/coffee-beans-499",
-      "displayed_link": "https://www.bluelantern.com › articles › coffee-beans-499",
+      "url": "https://www.bluelantern.com/articles/coffee-beans-499",
+      "display_url": "https://www.bluelantern.com › articles › coffee-beans-499",
       "snippet": "Step-by-step help with coffee beans, from the basics to advanced techniques. Compare options for coffee beans and read honest reviews from real people."
     },
     {
       "position": 2,
       "title": "Top 10 facts about Coffee Beans | Harvestlane",
-      "link": "https://www.harvestlane.com/compare/coffee-beans-294",
-      "displayed_link": "https://www.harvestlane.com › compare › coffee-beans-294",
+      "url": "https://www.harvestlane.com/compare/coffee-beans-294",
+      "display_url": "https://www.harvestlane.com › compare › coffee-beans-294",
       "snippet": "Step-by-step help with coffee beans, from the basics to advanced techniques. Everything about coffee beans in one place, updated this week."
     },
     {
       "position": 3,
       "title": "The ultimate Coffee Beans checklist | Pinegrove",
-      "link": "https://www.pinegrove.com/resources/coffee-beans-982",
-      "displayed_link": "https://www.pinegrove.com › resources › coffee-beans-982",
+      "url": "https://www.pinegrove.com/resources/coffee-beans-982",
+      "display_url": "https://www.pinegrove.com › resources › coffee-beans-982",
       "snippet": "Compare options for coffee beans and read honest reviews from real people. Everything about coffee beans in one place, updated this week."
     },
     {
       "position": 4,
       "title": "Coffee Beans: tips from experts | Swiftbrook",
-      "link": "https://www.swiftbrook.com/news/coffee-beans-893",
-      "displayed_link": "https://www.swiftbrook.com › news › coffee-beans-893",
+      "url": "https://www.swiftbrook.com/news/coffee-beans-893",
+      "display_url": "https://www.swiftbrook.com › news › coffee-beans-893",
       "snippet": "Step-by-step help with coffee beans, from the basics to advanced techniques. Learn how coffee beans works, who it is for and what to look at before you decide."
     },
     {
       "position": 5,
       "title": "Coffee Beans: the complete guide | Driftwood",
-      "link": "https://www.driftwood.com/resources/coffee-beans-270",
-      "displayed_link": "https://www.driftwood.com › resources › coffee-beans-270",
+      "url": "https://www.driftwood.com/resources/coffee-beans-270",
+      "display_url": "https://www.driftwood.com › resources › coffee-beans-270",
       "snippet": "Step-by-step help with coffee beans, from the basics to advanced techniques. Frequently asked questions about coffee beans, answered by specialists."
     },
     {
       "position": 6,
       "title": "Coffee Beans explained | Sunnyvale",
-      "link": "https://www.sunnyvale.com/wiki/coffee-beans-150",
-      "displayed_link": "https://www.sunnyvale.com › wiki › coffee-beans-150",
+      "url": "https://www.sunnyvale.com/wiki/coffee-beans-150",
+      "display_url": "https://www.sunnyvale.com › wiki › coffee-beans-150",
       "snippet": "Learn how coffee beans works, who it is for and what to look at before you decide. Our editors tested coffee beans for thirty days; here is what we found."
     },
     {
       "position": 7,
       "title": "Coffee Beans for beginners | Maplewood",
-      "link": "https://www.maplewood.com/topics/coffee-beans-654",
-      "displayed_link": "https://www.maplewood.com › topics › coffee-beans-654",
+      "url": "https://www.maplewood.com/topics/coffee-beans-654",
+      "display_url": "https://www.maplewood.com › topics › coffee-beans-654",
       "snippet": "Compare options for coffee beans and read honest reviews from real people. Our editors tested coffee beans for thirty days; here is what we found."
     },
     {
       "position": 8,
       "title": "Coffee Beans - reviews and comparisons | Thornbury",
-      "link": "https://www.thornbury.com/wiki/coffee-beans-724",
-      "displayed_link": "https://www.thornbury.com › wiki › coffee-beans-724",
+      "url": "https://www.thornbury.com/wiki/coffee-beans-724",
+      "display_url": "https://www.thornbury.com › wiki › coffee-beans-724",
       "snippet": "Everything about coffee beans in one place, updated this week. Step-by-step help with coffee beans, from the basics to advanced techniques."
     },
     {
       "position": 9,
       "title": "What is Coffee Beans? Everything you need to know | Copperfield",
-      "link": "https://www.copperfield.com/guides/coffee-beans-542",
-      "displayed_link": "https://www.copperfield.com › guides › coffee-beans-542",
+      "url": "https://www.copperfield.com/guides/coffee-beans-542",
+      "display_url": "https://www.copperfield.com › guides › coffee-beans-542",
       "snippet": "A short introduction to coffee beans, with examples, tips and common mistakes. Frequently asked questions about coffee beans, answered by specialists."
     },
     {
       "position": 10,
       "title": "Best Coffee Beans in 2026 | Stonebridge",
-      "link": "https://www.stonebridge.com/blog/coffee-beans-365",
-      "displayed_link": "https://www.stonebridge.com › blog › coffee-beans-365",
+      "url": "https://www.stonebridge.com/blog/coffee-beans-365",
+      "display_url": "https://www.stonebridge.com › blog › coffee-beans-365",
       "snippet": "Frequently asked questions about coffee beans, answered by specialists. Our editors tested coffee beans for thirty days; here is what we found."
     }
   ],
   "ads": [],
-  "related_questions": [
+  "questions": [
     {
       "question": "Why is coffee beans popular?",
-      "snippet": "coffee beans is a topic many people search for; the short answer depends on your goals.",
-      "title": "Coffee Beans | Amberfield",
-      "link": "https://www.amberfield.com/faq/coffee-beans"
+      "answer": "coffee beans is a topic many people search for; the short answer depends on your goals.",
+      "url": "https://www.amberfield.com/faq/coffee-beans"
     },
     {
       "question": "Who invented coffee beans?",
-      "snippet": "Most guides agree that coffee beans is best approached step by step.",
-      "title": "Coffee Beans | Swiftbrook",
-      "link": "https://www.swiftbrook.com/faq/coffee-beans"
+      "answer": "Most guides agree that coffee beans is best approached step by step.",
+      "url": "https://www.swiftbrook.com/faq/coffee-beans"
     },
     {
       "question": "How much does coffee beans cost?",
-      "snippet": "Most guides agree that coffee beans is best approached step by step.",
-      "title": "Coffee Beans | Goldcrest",
-      "link": "https://www.goldcrest.com/faq/coffee-beans"
+      "answer": "Most guides agree that coffee beans is best approached step by step.",
+      "url": "https://www.goldcrest.com/faq/coffee-beans"
     },
     {
       "question": "Is coffee beans worth it?",
-      "snippet": "Most guides agree that coffee beans is best approached step by step.",
-      "title": "Coffee Beans | Redkite",
-      "link": "https://www.redkite.com/faq/coffee-beans"
+      "answer": "Most guides agree that coffee beans is best approached step by step.",
+      "url": "https://www.redkite.com/faq/coffee-beans"
     }
   ],
-  "related_searches": [
-    {
-      "query": "cheap coffee beans"
-    },
-    {
-      "query": "coffee beans vs alternatives"
-    },
-    {
-      "query": "coffee beans for beginners"
-    },
-    {
-      "query": "coffee beans guide"
-    },
-    {
-      "query": "best coffee beans"
-    },
-    {
-      "query": "coffee beans price"
-    },
-    {
-      "query": "coffee beans near me"
-    },
-    {
-      "query": "coffee beans reviews"
-    }
+  "related": [
+    "cheap coffee beans",
+    "coffee beans vs alternatives",
+    "coffee beans for beginners",
+    "coffee beans guide",
+    "best coffee beans",
+    "coffee beans price",
+    "coffee beans near me",
+    "coffee beans reviews"
   ],
   "pagination": {
-    "current": 1,
-    "next": "https://www.google.com/search?q=coffee+beans&hl=en&gl=us&start=10",
-    "other_pages": {
-      "2": "https://www.google.com/search?q=coffee+beans&hl=en&gl=us&start=10",
-      "3": "https://www.google.com/search?q=coffee+beans&hl=en&gl=us&start=20",
-      "4": "https://www.google.com/search?q=coffee+beans&hl=en&gl=us&start=30",
-      "5": "https://www.google.com/search?q=coffee+beans&hl=en&gl=us&start=40",
-      "6": "https://www.google.com/search?q=coffee+beans&hl=en&gl=us&start=50",
-      "7": "https://www.google.com/search?q=coffee+beans&hl=en&gl=us&start=60",
-      "8": "https://www.google.com/search?q=coffee+beans&hl=en&gl=us&start=70",
-      "9": "https://www.google.com/search?q=coffee+beans&hl=en&gl=us&start=80",
-      "10": "https://www.google.com/search?q=coffee+beans&hl=en&gl=us&start=90"
-    }
+    "page": 1,
+    "next_page": 2,
+    "pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
   }
 }
