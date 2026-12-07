@@ -33,6 +33,7 @@
 |---|---|
 | [api.md](api.md) | Call the Search API: authentication, parameters, errors, limits, quota, cache |
 | [openapi.yaml](openapi.yaml) | Machine-readable API description (OpenAPI 3.1) |
+| [api-docs.md](api-docs.md) | Browse and try the API in Swagger UI at `/docs`; how the page is built and updated |
 | [stripe.md](stripe.md) | Configure Stripe, use stripe-mock, and switch to a real account |
 | [make.md](make.md) | Look up every `make` target, its parameters, outputs and caveats |
 | [performance.md](performance.md) | Run benchmarks, profiles and load tests; read the results |
@@ -48,4 +49,4 @@
 
 ## Decisions
 
-[adr/](adr/) holds the 41 architecture decision records; start with [0001](adr/0001-record-architecture-decisions.md). [stack.md](stack.md) links the decisions behind each technology.
+[adr/](adr/) holds the 42 architecture decision records; start with [0001](adr/0001-record-architecture-decisions.md). [stack.md](stack.md) links the decisions behind each technology.

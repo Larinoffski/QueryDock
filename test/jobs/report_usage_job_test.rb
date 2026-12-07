@@ -145,7 +145,7 @@ class ReportUsageJobTest < ActiveJob::TestCase
     free = organizations(:acme)
     set_usage(free, 10)
     customerless = organizations(:globex)
-    customerless.update!(plan: "pro", subscription_status: "active", subscription_started_at: 1.day.ago)
+    customerless.update!(plan: "pro", subscription_status: "active", subscription_started_at: 1.day.before(@now))
     set_usage(customerless, 10)
 
     ReportUsageJob.perform_now(@now)
@@ -192,7 +192,7 @@ class ReportUsageJobTest < ActiveJob::TestCase
 
   test "a Stripe error for one organization leaves its report unchanged and does not stop the others" do
     other = organizations(:acme)
-    other.update!(plan: "pro", stripe_customer_id: "cus_acme", subscription_status: "active", subscription_started_at: 1.day.ago)
+    other.update!(plan: "pro", stripe_customer_id: "cus_acme", subscription_status: "active", subscription_started_at: 1.day.before(@now))
     set_usage(@org, 10)
     set_usage(other, 20)
     calls = []
@@ -214,7 +214,7 @@ class ReportUsageJobTest < ActiveJob::TestCase
 
   test "any error for one organization is reported and the loop continues" do
     other = organizations(:acme)
-    other.update!(plan: "pro", stripe_customer_id: "cus_acme", subscription_status: "active", subscription_started_at: 1.day.ago)
+    other.update!(plan: "pro", stripe_customer_id: "cus_acme", subscription_status: "active", subscription_started_at: 1.day.before(@now))
     set_usage(@org, 10)
     set_usage(other, 20)
     reported = []

@@ -223,7 +223,7 @@ make lint    # RuboCop, erb_lint, i18n-tasks, Brakeman, bundler-audit, database_
 make test    # unit, integration and system tests in the test stack, with coverage
 ```
 
-`make test` runs 629 tests and 18 system tests at 96.5% line coverage (SimpleCov minimum 90%). CI (`.github/workflows/ci.yml`) runs the same on `ENV=test` without secrets. `make check-env` proves env-file precedence and that mock keys cannot reach staging or production. ADR: [0018](adr/0018-code-quality-gates.md). Details: [make.md](make.md#quality).
+`make test` runs 634 tests and 19 system tests at 96.5% line coverage (SimpleCov minimum 90%). CI (`.github/workflows/ci.yml`) runs the same on `ENV=test` without secrets. `make check-env` proves env-file precedence and that mock keys cannot reach staging or production. ADR: [0018](adr/0018-code-quality-gates.md). Details: [make.md](make.md#quality).
 
 ## 15. Performance
 
